@@ -1,0 +1,93 @@
+# El Roningasa Ronin
+
+Juego de plataformas para el **Sinclair QL**, al estilo de los ports de 8 bits de *Lode Runner* y *Donkey Kong*.
+
+Eres un ronin errante que cruza 19 niveles llenos de enemigos hasta llegar al combate final contra el Shogun. En cada nivel coges la llave para abrir la puerta EXIT. Las monedas dan puntos y con 50 ganas una vida. Para moverte usas escaleras, cuerdas y rocas, y te defiendes lanzando estrellas ninja.
+
+![Presentación](docs/presentacion_B.png)
+![Menú](docs/menu_con_opciones.png)
+
+## Contenido
+
+```
+ql/                     Archivos para copiar al disco del QL (listos para jugar)
+  boot                  Arranque: LRUN flp1_ronin_bas
+  ronin_bas             Presentación + menú (SuperBASIC)
+  presenta_scr          Imagen de presentación (MODE 8)
+  ronin_scr             Imagen de fondo del menú (MODE 8)
+  ronin_bin             El juego (código máquina 68000 reubicable)
+
+src/juego/              Fuentes del juego
+  game.c                Código del juego en C
+  start.S               Arranque y autorreubicación (ensamblador 68000)
+  levels.py             Definición de los 19 niveles y la arena del jefe
+  boss_art.py           Gráficos del Shogun
+  gen.py                Genera data.h (sprites, niveles, letras chinas)
+  data.h                Datos generados (incluido para poder compilar directamente)
+  build.py              Compila y crea ronin.bin con la tabla de reubicaciones
+  test*.py, perf.py     Pruebas y medidas de rendimiento
+
+src/graficos/           Herramientas de imagen (Python + Pillow)
+  qlscr.py              Formato de pantalla del QL (codificar / decodificar)
+  crear_portada_ronin.py  Genera ronin_scr (fondo del menú)
+  portada_ronin.py      Genera las presentaciones A y B a partir de la imagen original
+  foto_a_scr.py         Conversor general de fotos a SCR (MODE 8 o MODE 4)
+  png_a_scr.py          Conversor sencillo PNG -> SCR
+  original/             Imagen original de la presentación
+  alternativas/         presentaA_scr (versión sin título)
+
+docs/                   Vistas previas
+```
+
+## Cómo jugar en un QL
+
+1. Copia todo lo que hay en `ql/` a un disquete (o a un microdrive o un disco duro).
+2. Si no usas `flp1_`, cambia la unidad en el `boot` y en la línea 130 de `ronin_bas` (`dev$="flp1_"`).
+3. Arranca el QL con el disco puesto, o escribe `LRUN flp1_ronin_bas`.
+
+Se ve primero la presentación, que dura 10 segundos o hasta que pulses una tecla. Después aparece el menú con Jugar, Instrucciones, Controles y Salir. Al pulsar ESC durante la partida vuelves al menú.
+
+### Controles
+
+| Tecla   | Acción                         |
+|---------|--------------------------------|
+| Q       | Saltar                         |
+| A       | Agacharse                      |
+| O / P   | Izquierda / Derecha            |
+| ESPACIO | Lanzar estrella                |
+| ESC     | Volver al menú                 |
+| ENTER   | Empezar de nuevo tras perder   |
+
+En el menú se usan las flechas o Q/A, y se elige con ENTER, ESPACIO o las teclas del 1 al 4.
+
+## Compilar el juego
+
+Hace falta el compilador cruzado de 68000 de GNU (en Debian o Ubuntu: `apt install gcc-m68k-linux-gnu`) y Python 3 con Pillow.
+
+```sh
+cd src/juego
+python3 gen.py        # solo si cambias niveles o gráficos: regenera data.h
+python3 build.py      # crea ronin.bin
+cp ronin.bin ../../ql/ronin_bin
+```
+
+`ronin.bin` lleva al final una tabla de reubicaciones. El código se coloca a sí mismo en la dirección donde se cargó, así que en el QL se arranca así:
+
+```basic
+a=RESPR(48000):LBYTES flp1_ronin_bin,a:CALL a
+```
+
+El código se modifica al reubicarse. Por eso hay que volver a cargarlo con `LBYTES` antes de cada `CALL`, que es lo que hace `ronin_bas`.
+
+## Regenerar las imágenes
+
+```sh
+cd src/graficos
+python3 crear_portada_ronin.py                              # -> ronin_scr
+python3 portada_ronin.py original/presentacion_original.jpg # -> presentaA_scr y presentaB_scr
+python3 foto_a_scr.py foto.jpg salida_scr 8 fs              # conversor general
+```
+
+Los scripts usan las fuentes DejaVu y Noto CJK, que vienen en la mayoría de los Linux. En otros sistemas cambia las rutas que hay al principio de cada script.
+
+Las pantallas `_scr` son un volcado tal cual de los 32768 bytes de la memoria de vídeo del QL, en MODE 8 (256×256, 8 colores). Se cargan con `LBYTES fichero,131072`.
