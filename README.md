@@ -47,7 +47,7 @@ docs/                   Vistas previas
 2. `ronin_bas` carga los archivos de `win1_` (línea 130, `dev$="win1_"`). Si usas otra unidad, cámbiala ahí y en el arranque (`boot` para `flp1_`, `boot_ronin` para `win1_`).
 3. Arranca el QL con el disco puesto, o escribe `LRUN flp1_ronin_bas`.
 
-Se ve primero la presentación. Si hay una tarjeta QSound suena música hasta que pulses una tecla; si no, dura 10 segundos o hasta que pulses una tecla. Después aparece el menú con Jugar, Instrucciones, Controles y Salir. Al pulsar ESC durante la partida vuelves al menú.
+Se ve primero la presentación. Si hay una tarjeta QSound suena música hasta que pulses una tecla; si no, dura 10 segundos o hasta que pulses una tecla. Después aparece el menú con Jugar, Instrucciones, Controles y Salir. Si mantienes pulsado ESC durante la partida (unos 0,3 segundos) vuelves al menú.
 
 ### Controles
 
@@ -57,14 +57,12 @@ Se ve primero la presentación. Si hay una tarjeta QSound suena música hasta qu
 | A       | Agacharse                      |
 | O / P   | Izquierda / Derecha            |
 | ESPACIO | Lanzar estrella                |
-| ESC     | Volver al menú                 |
+| ESC     | Volver al menú (mantener)      |
 | ENTER   | Empezar de nuevo tras perder   |
 
 En el menú se usan las flechas o Q/A, y se elige con ENTER, ESPACIO o las teclas del 1 al 4.
 
 ## Compilar el juego
-
-> **Nota:** `ql/ronin_bin` es la versión 3 del juego. El código de `src/juego` es de una versión anterior: si lo compilas, obtienes el juego sin los cambios de la versión 3. Los dos tienen corregido el nivel 17.
 
 Hace falta el compilador cruzado de 68000 de GNU (en Debian o Ubuntu: `apt install gcc-m68k-linux-gnu`) y Python 3 con Pillow.
 

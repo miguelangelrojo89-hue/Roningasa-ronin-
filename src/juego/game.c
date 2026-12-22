@@ -560,14 +560,15 @@ static void bullet_tick(void){
 }
 
 int main(void){
-  u8 k,pk=0,fc=0,ec=0,cnt=0,r=0,wc=0,par=0; short y; long i;
+  u8 k,pk=0,fc=0,ec=0,cnt=0,r=0,wc=0,par=0,escc=0; short y; long i;
   for(y=0;y<GH*12;y++){ rowof[y]=r; if(++cnt==12){ cnt=0; r++; } }
   build_sprites();
   { volatile u32*q=(volatile u32*)SCR; for(i=0;i<8192L;i++) q[i]=0; }
   draw_border(); load(1); draw_title(); draw_cjk();
   for(;;){
     sync(); k=readkeys(); cheat_scan();
-    if(k&8) break;                                   /* ESC: salir al BASIC */
+    if(k&8){ if(++escc>=15) break; } else escc=0;   /* ESC: salir al BASIC (hay que mantenerlo pulsado) */
+    k&=~8;
     if((k&64)&&!(pk&64)){ fireq=6; firedir=0; }        /* ESPACIO: disparar */
     if(state==0){
       bullet_tick();
