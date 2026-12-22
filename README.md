@@ -11,11 +11,13 @@ Eres un ronin errante que cruza 19 niveles llenos de enemigos hasta llegar al co
 
 ```
 ql/                     Archivos para copiar al disco del QL (listos para jugar)
-  boot                  Arranque: LRUN flp1_ronin_bas
+  boot                  Arranque desde disquete: LRUN flp1_ronin_bas
+  boot_ronin            Arranque desde disco duro: LRUN win1_ronin_bas
   ronin_bas             Presentación + menú (SuperBASIC)
   presenta_scr          Imagen de presentación (MODE 8)
   ronin_scr             Imagen de fondo del menú (MODE 8)
-  ronin_bin             El juego (código máquina 68000 reubicable)
+  ronin_bin             El juego (código máquina 68000 reubicable), versión 3
+  musica_bin            Música de la presentación para la tarjeta QSound
 
 src/juego/              Fuentes del juego
   game.c                Código del juego en C
@@ -42,10 +44,10 @@ docs/                   Vistas previas
 ## Cómo jugar en un QL
 
 1. Copia todo lo que hay en `ql/` a un disquete (o a un microdrive o un disco duro).
-2. Si no usas `flp1_`, cambia la unidad en el `boot` y en la línea 130 de `ronin_bas` (`dev$="flp1_"`).
+2. `ronin_bas` carga los archivos de `win1_` (línea 130, `dev$="win1_"`). Si usas otra unidad, cámbiala ahí y en el arranque (`boot` para `flp1_`, `boot_ronin` para `win1_`).
 3. Arranca el QL con el disco puesto, o escribe `LRUN flp1_ronin_bas`.
 
-Se ve primero la presentación, que dura 10 segundos o hasta que pulses una tecla. Después aparece el menú con Jugar, Instrucciones, Controles y Salir. Al pulsar ESC durante la partida vuelves al menú.
+Se ve primero la presentación. Si hay una tarjeta QSound suena música hasta que pulses una tecla; si no, dura 10 segundos o hasta que pulses una tecla. Después aparece el menú con Jugar, Instrucciones, Controles y Salir. Al pulsar ESC durante la partida vuelves al menú.
 
 ### Controles
 
@@ -61,6 +63,8 @@ Se ve primero la presentación, que dura 10 segundos o hasta que pulses una tecl
 En el menú se usan las flechas o Q/A, y se elige con ENTER, ESPACIO o las teclas del 1 al 4.
 
 ## Compilar el juego
+
+> **Nota:** `ql/ronin_bin` es la versión 3 del juego. El código de `src/juego` es de una versión anterior: si lo compilas, obtienes el juego sin los cambios de la versión 3. Los dos tienen corregido el nivel 17.
 
 Hace falta el compilador cruzado de 68000 de GNU (en Debian o Ubuntu: `apt install gcc-m68k-linux-gnu`) y Python 3 con Pillow.
 

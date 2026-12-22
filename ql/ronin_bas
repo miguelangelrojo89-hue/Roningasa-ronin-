@@ -1,16 +1,16 @@
-100 REMark ===== EL RONINGASA RONIN - MENU DE INICIO =====
-110 REMark Presentacion (presenta_scr), menu (ronin_scr) y juego (ronin_bin)
+100 REMark ===== EL RONINGASA RONIN - MENU DE INICIO (VERSION 3) =====
+110 REMark Presentacion con musica QSound (musica_bin), menu y juego (ronin_bin)
 120 REMark Cambia dev$ segun tu unidad: mdv1_ flp1_ win1_
-130 dev$="flp1_"
+130 dev$="win1_"
 140 DIM op$(4,13)
 150 op$(1)="JUGAR":op$(2)="INSTRUCCIONES":op$(3)="CONTROLES":op$(4)="SALIR"
-160 nop=4:opc=1:fin=0:cod=0
+160 nop=4:opc=1:fin=0:cod=0:mus=0
 170 MODE 8
-172 REMark --- presentacion: 10 segundos o hasta pulsar una tecla ---
+172 REMark --- presentacion: con QSound hay musica hasta pulsar una tecla ---
 174 LBYTES dev$&"presenta_scr",131072
-176 PAUSE 500
-178 vaciar
-180 portada
+175 REMark musica_bin busca la QSound; si no la hay, 10 segundos de pausa
+176 musica
+180 vaciar:portada
 190 REPeat menu
 200   pinta_menu
 210   k=CODE(INKEY$(-1))
@@ -132,3 +132,15 @@
 2420   k$=INKEY$(-1)
 2430   portada
 2440 END DEFine
+3000 DEFine PROCedure musica
+3010   REMark reproductor propio en codigo maquina (musica_bin)
+3020   REMark escribe directamente en el AY de la QSound a 50 Hz
+3030   IF mus=0 THEN mus=RESPR(2048):LBYTES dev$&"musica_bin",mus
+3040   CALL mus
+3045   IF PEEK_L(mus+748)=0 THEN PAUSE 500:RETurn
+3050   REPeat espera_m
+3060     k$=INKEY$(#1,10)
+3070     IF k$<>"" THEN EXIT espera_m
+3080   END REPeat espera_m
+3090   CALL mus+4
+3100 END DEFine

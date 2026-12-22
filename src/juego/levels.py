@@ -221,7 +221,7 @@ def level17():
     gap(g,11,15,19); rope(g,9,14,20)
     put(g,8,7,'='); rope(g,6,7,9)
     gap(g,5,10,16); rope(g,3,9,17)
-    put(g,24,1,'='); rope(g,0,23,24)
+    put(g,23,1,'='); rope(g,0,21,24)   # columna en 23 y cuerda hasta 24: desde (24,1) se puede volver a subir a la cuerda
     put(g,2,13,'P')
     place(g,[(4,13),(18,13),(22,10),(13,10),(15,7),(6,7),(7,4),(19,4),(10,1),(18,1)],
             [(20,13,'F'),(17,10,'E'),(14,7,'F'),(20,4,'E'),(13,1,'F')])
