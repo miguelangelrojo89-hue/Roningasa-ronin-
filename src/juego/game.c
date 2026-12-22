@@ -21,8 +21,9 @@ static void sfx(u8 p,u16 d){ MB[5]=p; MB[6]=d>>8; MB[7]=d; }
 #else
 static u8 ipc_cmd[8] __attribute__((aligned(2)))={9,1,0,0,0,0,1,2}; /* KEYROW: el byte 6 es la fila */
 static u8 susflag=1;
-/* sonido: IPC comando 10 (MT.IPCOM): cabecera {cmd, 8 parametros, palabra larga de tamanos 2 bits c/u (10 = enviar 8 bits)}, 8 parametros, sin respuesta */
-static u8 ipc_snd[16] __attribute__((aligned(2)))={10,8,0,0,0xAA,0xAA, 0,0, 0,0, 0,0, 0,0, 0,0};
+/* sonido: IPC comando 10 (MT.IPCOM): cabecera {cmd, 8 parametros, palabra larga de tamanos 2 bits c/u (10 = enviar 8 bits)}, 8 parametros,
+   y el byte de respuesta: 3 (%11) = sin respuesta. Con 0 el QL esperaba 4 bits que el IPC nunca manda y en un QL real se colgaba. */
+static u8 ipc_snd[16] __attribute__((aligned(2)))={10,8,0,0,0xAA,0xAA, 0,0, 0,0, 0,0, 0,0, 3,0};
 static void sfx(u8 p,u16 d){
   ipc_snd[6]=p; ipc_snd[7]=p; ipc_snd[8]=0; ipc_snd[9]=1; ipc_snd[10]=d>>8; ipc_snd[11]=d;   /* tono fijo: pitch1=pitch2, intervalo 1, duracion d */
   asm volatile("moveq #0x11,%%d0\n\tmove.l %0,%%a3\n\ttrap #1"
