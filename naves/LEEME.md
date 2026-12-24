@@ -32,6 +32,7 @@ python3 empaqueta.py      # genera la carpeta ql/ completa
 ```
 
 - `gen.py`: dibujos comunes al prototipo y al QL. `prototipo/`: versión de navegador.
+- `src/presentacion/`: ilustración de la presentación (Node, three.js y Playwright). `npm install && npm run ql` genera `naves_pre_scr`.
 - `src/naves.c`: lógica. `src/rutinas.S`: ensamblador para mover bloques, máscaras, estrellas y muros. `src/start.S`: arranque y reubicación.
 - `src/perfil.py`: ciclos por función (necesita `unicorn`); se detiene si hay un acceso a dirección impar, que colgaría un 68008.
 - `src/prueba.py` y `prueba_menu.py`: partida automática y recorrido del menú en el emulador [sQLux](https://github.com/SinclairQL/sQLux) a velocidad de QL.

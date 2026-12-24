@@ -1,4 +1,4 @@
-"""Pantallas de ALAS DE RONIN (MODE 8): naves_scr (fondo del menu) y naves_pre_scr (presentacion)."""
+"""Pantallas de ALAS DE RONIN (MODE 8): naves_scr (fondo del menu). La presentacion se hace en presentacion/."""
 import math, os, random, sys
 AQ = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [os.path.join(AQ, ".."), os.path.join(AQ, "../../src/graficos")]
 from gen import S, COL, BAY
@@ -39,12 +39,3 @@ f = lienzo(4)
 pon(f, S["p0"], 200, 100); pon(f, S["p2"], 10, 126); pon(f, S["titulo"], 0, 8)
 pon(f, S["nave1"], 22, 186, 2); pon(f, S["fuego2"], 22, 218, 2); pon(f, S["e0a"], 204, 178); pon(f, S["e2a"], 220, 200); pon(f, S["e1a"], 200, 222)
 caja(f, 72, 158, 112, 92, 0); guarda(f, "naves_scr")
-f = lienzo(9)
-tierra = lambda u, v, l, b: (4 if l > b + 5 or (int(u * 99) + int(v * 99)) & 1 else 1) if math.sin(u * 5 + 1) + math.sin(v * 6 + u * 3) + math.sin(u * 9 - v * 4) * .6 > .5 else 7 if math.sin(v * 14 + math.sin(u * 5) * 2) > .86 and l > b + 3 else 5 if l > b + 7 else 1
-planeta(f, 40, 262, 120, tierra); pon(f, S["p0"], 208, 118)
-pon(f, S["titulo"][:42], 0, 0); pon(f, [r[44:212] for r in S["titulo"][42:]], 44, 38)
-pon(f, S["nodriza"], 16, 118, 1); pon(f, S["torreta"], 26, 146); pon(f, S["torreta"], 102, 146); pon(f, S["nucleo1"], 64, 144)
-for k, (x, y) in {"e0a": (150, 128), "e2a": (176, 146), "e1a": (118, 184), "e3a": (222, 182), "e5a": (222, 206)}.items(): pon(f, S[k], x, y)
-for x, y in ((152, 180), (188, 180), (152, 160), (188, 160)): caja(f, x, y, 3, 9, 6); caja(f, x, y, 3, 2, 7); caja(f, x, y + 9, 3, 3, 2)
-pon(f, S["nave1"], 148, 196, 3); pon(f, S["fuego2"], 148, 244, 2, 3)
-guarda(f, "naves_pre_scr")

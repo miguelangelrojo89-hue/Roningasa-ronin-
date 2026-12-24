@@ -1,4 +1,4 @@
-import {T,W,H,V,R,seed,luz,borde,at,heroe,nodriza,enemigo,lienzo,cielo,estrellas,destello,planeta,anillo,llama,rayo,boom,velocidad,escena,titulo} from './lib.js';
+import {QL,T,W,H,V,R,seed,luz,borde,at,heroe,nodriza,enemigo,lienzo,modoQL,cielo,estrellas,destello,planeta,anillo,llama,rayo,boom,velocidad,escena,titulo} from './lib.js';
 const TIERRA={a:'#1c6fe8',b:'#35c9e8',c:'#2fc46a',d:'#e8c552',nube:'#ffffff',aire:'#7fe3ff',noche:'#120a3a'};
 const fuego=(c,E,h,l=5,w=26,cols)=>h.userData.tob.forEach(t=>{const p=E.p(h,t),q=E.p(h,t.clone().add(V(0,0,l)));llama(c,p,q,w,cols)});
 const AZUL=['#1a4dff','#1fb4ff','#a5f3ff','#ffffff'];
@@ -35,19 +35,19 @@ export const E={
   fuego(c,f,h,5.6,32,AZUL);f.pinta(c);titulo(c,{x:W/2-6,y:112,a:84,b:206,esp:.86,inc:-.12,cols:['#fff','#ffec5a','#ff9c1a'],bor:'#d3123a'})},
  // 4. Mirada del ronin
  4(c){seed(31);luz(V(-.5,.8,.5));cielo(c,['#0b0a2c','#17195c','#2a3aa0','#3f7fe0','#a0e8ff'],[.56,.7,.82,.92],(x,y)=>.1-Math.hypot(x-.75,y-.75)*.4,19,2.6);estrellas(c,280);
-  planeta(c,220,1010,360,{a:'#7a3be8',b:'#a85cf5',c:'#ff6fc0',d:'#ffc0e8',nube:'#ffe8ff',aire:'#ff9cf0',noche:'#0c0830'},[.65,.6,.4],{s:12});
+  planeta(c,220,1010,360,QL?{a:'#0000ff',b:'#0000ff',c:'#ff00ff',d:'#ff00ff',nube:'#8000ff',aire:'#ff00ff',noche:'#000000'}:{a:'#7a3be8',b:'#a85cf5',c:'#ff6fc0',d:'#ffc0e8',nube:'#ffe8ff',aire:'#ff9cf0',noche:'#0c0830'},[.65,.6,.4],{s:12});
   let e=escena(34,[0,1,34],[0,0,0]);const n=at(nodriza(),5.4,-6.4,-12,.12,-.35,.04,.74);e.s.add(n);for(const[x,y,z,k,s]of[[-11.4,-3.6,-2,0,.7],[12.2,-3.6,-1,1,.6],[11.6,-8.6,0,1,.7],[5.4,-8.6,1,2,.65]])e.s.add(at(enemigo(k),x,y,z,.2,-x*.04,-x*.02,s));e.pinta(c);const nu=e.p(n,n.userData.nuc);destello(c,nu.x,nu.y,90,'#fff6c0');
   mirada(c);
   const f=escena(40,[0,3.4,13],[0,.2,0]);const h=at(heroe(),-1.5,-2.35,-1.2,.42,-.5,.36,.66);f.s.add(h);h.userData.can.forEach(p=>rayo(c,f.p(h,p.clone().add(V(0,0,-1.5))),f.p(h,p.clone().add(V(0,0,-4))),10,7));fuego(c,f,h,4.6,36,AZUL);f.pinta(c);h.userData.tob.forEach(t=>{const p=f.p(h,t);c.fillStyle='#fff';c.beginPath();c.arc(p.x,p.y,13,0,7);c.fill()});
   titulo(c,{x:W/2,y:112,a:84,b:206,esp:.86})}};
-function mirada(c){c.save();const P=[[-10,366],[W+10,330],[W+10,612],[-10,652]];const cam=()=>{c.beginPath();P.forEach(p=>c.lineTo(...p));c.closePath()};cam();c.fillStyle='#b80f34';c.fill();c.save();cam();c.clip();
-  velocidad(c,768,490,90,300,560,'#ff5a6a',.02);velocidad(c,768,490,40,420,700,'#5a0626',.014);
+function mirada(c){const PIEL=QL?'#ffff99':'#ffd9bd',SOM=QL?'#ff8000':'#e59a8c';c.save();const P=[[-10,366],[W+10,330],[W+10,612],[-10,652]];const cam=()=>{c.beginPath();P.forEach(p=>c.lineTo(...p));c.closePath()};cam();c.fillStyle='#b80f34';c.fill();c.save();cam();c.clip();
+  velocidad(c,768,490,QL?46:90,300,560,QL?'#ffff00':'#ff5a6a',QL?.03:.02);velocidad(c,768,490,QL?46:40,420,700,QL?'#000':'#5a0626',QL?.03:.014);
   const pol=(k,...p)=>{c.fillStyle=k;c.beginPath();p.forEach(q=>q.length==2?c.lineTo(...q):q.length==4?c.quadraticCurveTo(...q):c.bezierCurveTo(...q));c.closePath();c.fill()};const ink='#0b0720';
   // casco y cara
   pol(ink,[250,300],[1290,280],[1250,480],[1180,700],[360,700],[290,480]);pol('#24306e',[264,300],[1276,290],[1236,480],[1168,700],[372,700],[304,480]);pol('#4a62c8',[264,300],[430,300],[400,480],[430,700],[372,700],[304,480]);
-  pol('#ffd9bd',[410,410],[1130,404],[1108,560],[1040,700],[500,700],[432,560]);pol('#e59a8c',[410,410],[1130,404],[1124,448],[960,432],[768,470],[580,434],[416,452]);pol('#e59a8c',[1130,404],[1108,560],[1040,700],[960,700],[1050,560],[1076,430]);
+  pol(PIEL,[410,410],[1130,404],[1108,560],[1040,700],[500,700],[432,560]);pol(SOM,[410,410],[1130,404],[1124,448],[960,432],[768,470],[580,434],[416,452]);pol(SOM,[1130,404],[1108,560],[1040,700],[960,700],[1050,560],[1076,430]);
   // nariz
-  pol('#e59a8c',[768,520],[800,600],[768,612],[752,602]);
+  if(QL)pol(SOM,[774,470],[812,596],[768,612],[738,600]);else pol(SOM,[768,520],[800,600],[768,612],[752,602]);if(QL){pol(SOM,[1130,404],[1108,560],[1040,700],[1010,700],[1062,560],[1062,430]);pol(SOM,[410,420],[1130,414],[1130,452],[960,440],[768,494],[580,440],[410,462])}
   // frontal del casco con pico
   pol(ink,[300,300],[1240,290],[1190,420],[960,410],[768,462],[576,414],[352,430]);pol('#f0b81c',[316,300],[1226,292],[1178,404],[958,394],[768,444],[578,398],[366,412]);pol('#fff2a0',[316,300],[1226,292],[1220,312],[768,340],[322,322]);pol('#b8640a',[578,398],[768,444],[958,394],[1178,404],[1182,390],[956,378],[768,426],[580,382],[362,398],[366,412]);
   // mascara inferior
@@ -62,6 +62,6 @@ function mirada(c){c.save();const P=[[-10,366],[W+10,330],[W+10,612],[-10,652]];
     pol(ink,[78,560],[140,488,264,484],[312,474],[290,506],[282,526],[262,508],[160,510,104,556]);c.strokeStyle=ink;c.lineWidth=5;c.beginPath();c.moveTo(122,582);c.quadraticCurveTo(190,598,266,562);c.stroke();
     pol(ink,[60,508],[150,456,322,430],[300,458],[170,478,66,524]);c.restore()}
   c.restore();c.lineJoin='miter';cam();c.strokeStyle=ink;c.lineWidth=20;c.stroke();cam();c.strokeStyle='#fff';c.lineWidth=9;c.stroke();c.restore()}
-export async function haz(k){await document.fonts.load("900 200px 'Cinzel Decorative'");const c=lienzo();E[k](c);
+export async function haz(k,ql){modoQL(!!ql);await document.fonts.load("900 200px 'Cinzel Decorative'");const c=lienzo();E[k](c);
   // marco blanco del juego
-  c.strokeStyle='#fff';c.lineWidth=12;c.strokeRect(6,6,W-12,H-12);return c.canvas.toDataURL('image/png')}
+  c.strokeStyle='#fff';c.lineWidth=ql?24:12;c.strokeRect(ql?0:6,ql?0:6,ql?W:W-12,ql?H:H-12);return c.canvas.toDataURL('image/png')}

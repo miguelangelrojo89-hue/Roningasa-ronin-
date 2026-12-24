@@ -5,6 +5,8 @@ import {LineSegmentsGeometry} from 'three/examples/jsm/lines/LineSegmentsGeometr
 import {LineMaterial} from 'three/examples/jsm/lines/LineMaterial.js';
 export const W=1536,H=1152,Q=2; export {T};
 export const V=(x,y,z)=>new T.Vector3(x,y,z);
+// modo QL: contornos gruesos, sin lineas finas ni nebulosas, para que aguante 256x256 y 8 colores
+export let QL=false; export const modoQL=v=>QL=v;
 let sem=1; export const seed=n=>sem=n; export const R=(a=1,b)=>{sem=(sem*16807)%2147483647;const r=sem/2147483647;return b===undefined?r*a:a+r*(b-a)};
 // ---------- sombreado anime: luz / medio / sombra (con tinte) + brillo
 const luzDir=V(-.5,.75,.6).normalize(); export const luz=v=>luzDir.copy(v).normalize();
@@ -21,8 +23,8 @@ const TINTA='#0b0720';
 export function pieza(g0,c,o={}){const G=new T.Group();let g=g0.index&&!o.suave?g0.toNonIndexed():g0;g.computeVertexNormals();G.add(new T.Mesh(g,toon(c,o)));
   if(o.sin)return G;
   const h=g0.clone();h.deleteAttribute('normal');h.deleteAttribute('uv');const m=mergeVertices(h,1e-3);m.computeVertexNormals();
-  G.add(new T.Mesh(m,new T.ShaderMaterial({side:1,uniforms:{w:{value:(o.t??3.2)*Q}},vertexShader:`uniform float w;void main(){vec4 p=projectionMatrix*modelViewMatrix*vec4(position,1.);vec4 q=projectionMatrix*modelViewMatrix*vec4(position+normal*.01,1.);vec2 d=(q.xy/q.w-p.xy/p.w)*vec2(${W}.,${H}.);d=length(d)>1e-6?normalize(d):vec2(0.);p.xy+=d*w*p.w/vec2(${W*Q}.,${H*Q}.)*2.;p.z+=.0004*p.w;gl_Position=p;}`,fragmentShader:`void main(){gl_FragColor=vec4(.012,.006,.035,1.);}`})));
-  if(!o.sinl){const e=new T.EdgesGeometry(m,o.ang??28);const l=new LineSegmentsGeometry().setPositions(e.attributes.position.array);const mt=new LineMaterial({color:TINTA,linewidth:(o.l??1.7)*Q});mt.resolution.set(W*Q,H*Q);mt.polygonOffset=true;mt.polygonOffsetFactor=-2;G.add(new LineSegments2(l,mt))}
+  G.add(new T.Mesh(m,new T.ShaderMaterial({side:1,uniforms:{w:{value:(QL?Math.max(4.6,(o.t??3.2)*1.5):(o.t??3.2))*Q}},vertexShader:`uniform float w;void main(){vec4 p=projectionMatrix*modelViewMatrix*vec4(position,1.);vec4 q=projectionMatrix*modelViewMatrix*vec4(position+normal*.01,1.);vec2 d=(q.xy/q.w-p.xy/p.w)*vec2(${W}.,${H}.);d=length(d)>1e-6?normalize(d):vec2(0.);p.xy+=d*w*p.w/vec2(${W*Q}.,${H*Q}.)*2.;p.z+=.0004*p.w;gl_Position=p;}`,fragmentShader:`void main(){gl_FragColor=vec4(.012,.006,.035,1.);}`})));
+  if(!o.sinl){const e=new T.EdgesGeometry(m,o.ang??28);const l=new LineSegmentsGeometry().setPositions(e.attributes.position.array);const mt=new LineMaterial({color:TINTA,linewidth:(QL?(o.l??1.7)*1.9:(o.l??1.7))*Q});mt.resolution.set(W*Q,H*Q);mt.polygonOffset=true;mt.polygonOffsetFactor=-2;G.add(new LineSegments2(l,mt))}
   return G}
 export const at=(g,x=0,y=0,z=0,rx=0,ry=0,rz=0,s=1)=>{g.position.set(x,y,z);g.rotation.set(rx,ry,rz);Array.isArray(s)?g.scale.set(...s):g.scale.setScalar(s);return g};
 // casco por secciones [z, semiancho, arriba, abajo, chaflan, yc]
@@ -98,8 +100,8 @@ const vn=(x,y,s)=>{const i=Math.floor(x),j=Math.floor(y);let u=x-i,v=y-j;u=u*u*(
 export const fbm=(x,y,s=0,o=5)=>{let a=.5,r=0;for(let k=0;k<o;k++){r+=a*vn(x,y,s+k);x*=2.03;y*=2.03;a*=.5}return r/(1-Math.pow(.5,o))};
 const hex=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16));
 // cielo: nebulosa en tintas planas; cols de oscuro a claro, u umbrales, f(x,y) sesgo
-export function cielo(c,cols,u,sesgo,s=1,esc=3){const im=c.createImageData(W,H),K=cols.map(hex);for(let y=0;y<H;y++)for(let x=0;x<W;x++){const X=x/H*esc,Y=y/H*esc,q=fbm(X,Y,s,4);let v=fbm(X+q*1.6,Y+q*1.2,s+9,5)+sesgo(x/W,y/H);let k=0;while(k<u.length&&v>u[k])k++;const p=(y*W+x)*4;im.data.set(K[k],p);im.data[p+3]=255}c.putImageData(im,0,0)}
-export function estrellas(c,n,mx=1){for(let i=0;i<n;i++){const x=R(W),y=R(H),r=R(.7,2.1);c.fillStyle=['#fff','#fff','#bfe9ff','#ffd9f2'][R(4)|0];c.beginPath();c.arc(x,y,r,0,7);c.fill()}
+export function cielo(c,cols,u,sesgo,s=1,esc=3){if(QL){c.fillStyle='#000';c.fillRect(0,0,W,H);return}const im=c.createImageData(W,H),K=cols.map(hex);for(let y=0;y<H;y++)for(let x=0;x<W;x++){const X=x/H*esc,Y=y/H*esc,q=fbm(X,Y,s,4);let v=fbm(X+q*1.6,Y+q*1.2,s+9,5)+sesgo(x/W,y/H);let k=0;while(k<u.length&&v>u[k])k++;const p=(y*W+x)*4;im.data.set(K[k],p);im.data[p+3]=255}c.putImageData(im,0,0)}
+export function estrellas(c,n,mx=1){if(QL){for(let i=0;i<70;i++){c.fillStyle=['#fff','#00f','#00f','#0ff'][R(4)|0];c.fillRect((R(256)|0)*6,(R(256)|0)*4.5,6,4.5)}return}for(let i=0;i<n;i++){const x=R(W),y=R(H),r=R(.7,2.1);c.fillStyle=['#fff','#fff','#bfe9ff','#ffd9f2'][R(4)|0];c.beginPath();c.arc(x,y,r,0,7);c.fill()}
   for(let i=0;i<n*.05*mx;i++)destello(c,R(W),R(H),R(9,24),'#fff')}
 export function destello(c,x,y,r,col){c.fillStyle=col;c.beginPath();for(let i=0;i<8;i++){const a=i*Math.PI/4,q=i%2?r*.1:r;c.lineTo(x+Math.cos(a)*q,y+Math.sin(a)*q)}c.fill()}
 export function planeta(c,cx,cy,r,P,L,o={}){const l=V(...L).normalize();const g=c.createRadialGradient(cx,cy,r*.96,cx,cy,r*1.16);g.addColorStop(0,P.aire+'cc');g.addColorStop(.35,P.aire+'55');g.addColorStop(1,P.aire+'00');c.fillStyle=g;c.fillRect(0,0,W,H);
