@@ -22,4 +22,5 @@ tabla("R_TIRO", [bruto("tiro", ["W.......W."] + ["YY......YY"] * 4 + ["RR......R
 o.append("static const u8 LADRILLO[12][8]={%s};" % ",".join("{%s}" % ",".join("01"[c != "K"] for c in r) for r in S["ladrillo"]))
 o.append("static const u16 FUENTE[59]={%s};" % ",".join(str(fuente.get(chr(c), 0)) for c in range(32, 91)))
 o.append("static const s8 SEN[256]={%s};" % ",".join(str(round(math.sin(i * math.pi / 128) * 127)) for i in range(256)))
+import runpy; o.append(runpy.run_path(os.path.join(AQ, "../sonidos/gen.py"))["cabecera"]().strip())
 open(os.path.join(AQ, "datos.h"), "w").write("\n".join(o) + "\n")

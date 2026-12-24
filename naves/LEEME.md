@@ -37,6 +37,11 @@ python3 empaqueta.py      # genera la carpeta ql/ completa
 - `src/perfil.py`: ciclos por función (necesita `unicorn`); se detiene si hay un acceso a dirección impar, que colgaría un 68008.
 - `src/prueba.py` y `prueba_menu.py`: partida automática y recorrido del menú en el emulador [sQLux](https://github.com/SinclairQL/sQLux) a velocidad de QL.
 
+- `src/prueba_visibles.py`: comprueba que ningún enemigo vivo queda sin dibujar (`python3 prueba_visibles.py 0 1`).
+- `sonidos/gen.py`: los 20 efectos; sus números son los que usan las macros `S_...` de `naves.c`.
+
+Las ROM originales del QL no conservan D5 y D7 en la llamada IPC (Minerva sí): cualquier `trap` nuevo debe usar `GUARDA` y `REPON`.
+
 No quites `-mstrict-align -fno-store-merging` de `build.py`: sin ellas GCC puede unir dos bytes en una palabra impar.
 
 ## Probador de sonidos

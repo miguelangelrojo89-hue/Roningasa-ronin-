@@ -20,6 +20,15 @@ D = [("CRUJIDO", [(4600, 40, 90, 60, 3, 0, 15, 15, 12)]),
      ("DESPLOME", [(6500, 2, 250, 60, 2, 0, 0, 0, 15)]),
      ("CHISPAS", [(5200, 2, 60, 350, 7, 0, 0, 15, 13)]),
      ("GRAN EXPLOSION", [(1500, 10, 160, 60, 7, 0, 13, 0, 4), (4200, 60, 220, 120, 5, 0, 15, 14, 10), (9000, 150, 250, 350, 4, 0, 15, 14, 21)])]
+def orden(p):
+    """Los 8 bytes que BEEP manda al 8049 (comprobados con el emulador) y la espera en fotogramas de 1/25 s."""
+    d, a, b, gx, gy, w, f, r, t = p
+    return [(a + 1) & 255, (b + 1) & 255, gx & 255, gx >> 8, d & 255, d >> 8, (gy & 15) << 4 | w, r << 4 | f, (t + 1) // 2]
+def cabecera():
+    ini, pasos = [0, 0], []                               # el numero 0 no existe
+    for l, d in zip(L, D):
+        for _, ps in (l, d): pasos += map(orden, ps); ini.append(len(pasos))
+    return ("static const u8 SON_INI[22]={%s};\nstatic const u8 SON_PASO[%d][9]={%s};\n" % (",".join(map(str, ini)), len(pasos), ",".join("{%s}" % ",".join(map(str, p)) for p in pasos)))
 if __name__ == "__main__":
     t = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "sonidos_bas.txt")).read().rstrip("\n").split("\n")
     n = 3000

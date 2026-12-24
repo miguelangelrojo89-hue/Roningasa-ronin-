@@ -23,19 +23,22 @@ extern void murofila(void*dst,u32 dib,u16 veces), rayo(void*dst,u16 filas);
 extern u32 gancho[2]; extern volatile u16 tics; extern u8 __image_end[]; extern u16 estad[]; extern u32 record;
 
 /* ---------- QDOS ---------- */
+/* Las ROM originales destruyen D5 y D7 en la orden IPC (Minerva no): se guarda todo lo que usa el compilador */
+#define GUARDA "movem.l %%d4-%%d7/%%a4-%%a6,-(%%sp)\n\t"
+#define REPON "\n\tmovem.l (%%sp)+,%%d4-%%d7/%%a4-%%a6"
 #define REGS "d0","d1","d2","d3","a0","a1","a2","a3","memory","cc"
 static u8 ipc_cmd[8] __attribute__((aligned(2)))={9,1,0,0,0,0,1,2};      /* KEYROW */
 static u8 ipc_snd[16] __attribute__((aligned(2)))={10,8,0,0,0xAA,0xAA};  /* BEEP */
-static void ipc(void*c){ asm volatile("move.l %0,%%a3\n\tmoveq #0x11,%%d0\n\ttrap #1"::"a"(c):REGS); }
+static void ipc(void*c){ asm volatile("move.l %0,%%a3\n\t" GUARDA "moveq #0x11,%%d0\n\ttrap #1" REPON::"a"(c):REGS); }
 static u8 keyrow(u8 fila){
   u32 r; ipc_cmd[6]=fila;
-  asm volatile("move.l %1,%%a3\n\tmoveq #0x11,%%d0\n\ttrap #1\n\tmove.l %%d1,%0":"=d"(r):"a"(ipc_cmd):"d0","d1","d2","d3","a0","a1","a2","a3","memory","cc");
+  asm volatile("move.l %1,%%a3\n\t" GUARDA "moveq #0x11,%%d0\n\ttrap #1" REPON "\n\tmove.l %%d1,%0":"=d"(r):"a"(ipc_cmd):"d0","d1","d2","d3","a0","a1","a2","a3","memory","cc");
   return (u8)r;
 }
-static void suelta(void){ asm volatile("moveq #8,%%d0\n\tmoveq #-1,%%d1\n\tmoveq #1,%%d3\n\tsuba.l %%a1,%%a1\n\ttrap #1":::REGS); }
+static void suelta(void){ asm volatile(GUARDA "moveq #8,%%d0\n\tmoveq #-1,%%d1\n\tmoveq #1,%%d3\n\tsuba.l %%a1,%%a1\n\ttrap #1" REPON:::REGS); }
 static void enlaza(u8 si){
-  if(si) asm volatile("move.l %0,%%a0\n\tmoveq #0x1c,%%d0\n\ttrap #1"::"a"(gancho):REGS);
-  else asm volatile("move.l %0,%%a0\n\tmoveq #0x1d,%%d0\n\ttrap #1"::"a"(gancho):REGS);
+  if(si) asm volatile("move.l %0,%%a0\n\t" GUARDA "moveq #0x1c,%%d0\n\ttrap #1" REPON::"a"(gancho):REGS);
+  else asm volatile("move.l %0,%%a0\n\t" GUARDA "moveq #0x1d,%%d0\n\ttrap #1" REPON::"a"(gancho):REGS);
 }
 static u16 ult;
 static __attribute__((noinline)) void sincro(void){                    /* espera al segundo barrido (25 fotogramas/s) */
@@ -44,19 +47,31 @@ static __attribute__((noinline)) void sincro(void){                    /* espera
   while((u16)(tics-ult)<2) suelta();
   ult+=2;                                                  /* con 3 barridos se recupera en el siguiente */
 }
-static u8 snd_p,snd_pri; static u16 snd_d;   /* un solo sonido por fotograma: manda el mas importante */
-static void son(u8 p,u16 d,u8 pri){ if(pri>=snd_pri){ snd_p=p; snd_d=d; snd_pri=pri; } }
-static void suena(void){
-  if(!snd_pri) return; snd_pri=0;
-  ipc_snd[6]=ipc_snd[7]=snd_p; ipc_snd[8]=0; ipc_snd[9]=1; ipc_snd[10]=snd_d>>8; ipc_snd[11]=snd_d; ipc(ipc_snd);
+/* Sonido: SON_PASO (datos.h) lleva los efectos numerados como en sonidos/sonidos_bas. Un solo canal: manda la prioridad. */
+static const u8*snd; static u8 snd_pasos,snd_t,snd_pri;
+static void son(u8 n,u8 pri){ if(pri>=snd_pri){ snd=SON_PASO[SON_INI[n]]; snd_pasos=SON_INI[n+1]-SON_INI[n]; snd_t=0; snd_pri=pri; } }
+static void suena(void){                                         /* una vez por fotograma */
+  u8 i; if(!snd_pri) return;
+  if(snd_t&&--snd_t) return;
+  if(!snd_pasos){ snd_pri=0; return; }
+  for(i=0;i<8;i++) ipc_snd[6+i]=snd[i]; snd_t=snd[8]; snd+=9; snd_pasos--; ipc(ipc_snd);
 }
-#define S_TIRO son(24,6,1)
-#define S_PUM son(140,14,2)
-#define S_ALARMA son(60,40,3)
-#define S_WARP son(12,40,3)
-#define S_VIDA son(5,40,4)
-#define S_GOLPE son(230,30,5)
-#define S_JEFE son(250,60,5)
+static void calla(void){ snd_pri=snd_pasos=snd_t=0; }
+#define S_TIRO son(5,1)
+#define S_BALA son(nivel<3?3:1,2)                                /* disparan los enemigos */
+#define S_TOCA son(17,2)                                         /* tocado, pero aguanta */
+#define S_BJEFE son(nivel==FINAL?7:13,2)
+#define S_ENE(t) son(PUM[t],3)
+#define S_PUM son(14,3)
+#define S_ALARMA son(11,4)
+#define S_WARP son(9,4)
+#define S_RAYO son(15,4)
+#define S_VIDA son(19,5)
+#define S_GOLPE son(8,6)
+#define S_TORRETA son(12,6)
+#define S_FASE son(16,6)
+#define S_JEFE son(20,6)
+static const u8 PUM[6]={6,2,10,4,14,18};                         /* cada tipo de enemigo estalla a su manera */
 
 /* ---------- tablas del juego (las del prototipo) ---------- */
 typedef struct{ u8 tipo,pat,n,x; s8 d; u8 sep; } Ola;
@@ -297,7 +312,7 @@ static void mueveEnemigo(Ene*e){
   case 7: u=(cos_(t*3)*84)>>7; e->x=120+((k&1)?u:-u); e->y=S+2*t; if(t==0&&(k&1)) e->t+=9; break;
   }
   if(e->y>Y1||(e->pat==5&&(e->x>238||e->x<0))){ e->on=0; return; }
-  if(e->y>Y0&&e->y<150&&e->x>X0&&e->x<X1-16&&(rnd()&1023)<TIRO[dif][nivel]) apunta(e->x+8,e->y+10,nivel<2,0);
+  if(e->y>Y0&&e->y<150&&e->x>X0&&e->x<X1-16&&(rnd()&1023)<TIRO[dif][nivel]) { apunta(e->x+8,e->y+10,nivel<2,0); S_BALA; }
 }
 /* ---------- jefes ---------- */
 static void vistejefe(void){                                      /* la nodriza cambia de colores en cada fase */
@@ -317,9 +332,10 @@ static void mueveNodriza(short t){
   if(J.fase<3) J.x=72+((sen(J.fase==1?u:u*2)*48)>>7);
   else { if(!J.rayo&&!(t&1)) J.x+=sg(nave.x-48-J.x); J.x=lim(J.x,X0+2,122); J.y=Y0+12+((sen(u*2)*8)>>7); }
   if(J.inv) return;
-  if(J.rayo){ if(J.rayo==50) J.rx=(cx-8)&~3; if(J.rayo==26) S_GOLPE;
+  if(J.rayo){ if(J.rayo==50) J.rx=(cx-8)&~3; if(J.rayo==26) S_RAYO;
     if(--J.rayo<26&&nave.x+13>J.rx&&nave.x+3<J.rx+16&&nave.y+10>cy) golpe(); return; }
-  if(--J.cad>0) return; J.n++;
+  if(--J.cad>0) return;
+  S_BJEFE; J.n++;
   if(J.fase==1){ if(J.n&1){ if(J.iz>0) apunta(J.x+18,J.y+42,0,4); } else if(J.de>0) apunta(J.x+94,J.y+42,0,4); J.cad=11+(e>>1); }
   else if(J.fase==2){ for(i=k=0;i<8;i++) k+=ene[i].on;
     if(J.n%3==0&&k<4){ for(i=k=0;i<8&&k<2;i++) if(!ene[i].on){ Ene*o=&ene[i]; o->on=1; o->tipo=5; o->pat=6; o->k=k; o->d=1; o->n=2; o->v=1; o->bl=0; o->x=J.x+(k?82:14); o->y=J.y+34; o->t=1; k++; } }
@@ -345,7 +361,7 @@ static void mueveJefe(void){
   }
   paso=nivel==3?7:5; J.x+=lim(mx-J.x,-paso,paso); J.y+=lim(my-J.y,-6,6); J.x=lim(J.x,X0+2,X1-42);
   if(--J.cad>0) return;
-  cx=J.x+20; cy=J.y+24; ira=J.v*2<J.max;
+  S_BJEFE; cx=J.x+20; cy=J.y+24; ira=J.v*2<J.max;
   switch(nivel){
   case 0: if(ira) abanico(cx,cy,3,12,64); else bala(cx,cy,64,44); J.cad=26+e; break;
   case 1: bala(J.x+6,cy,64,56); bala(J.x+34,cy,64,56); if(ira) apunta(cx,cy,0,0); J.cad=24+e; break;
@@ -361,14 +377,14 @@ static u8 danaJefe(short tx,short ty){
   if(!J.fin){ J.v--; J.bl=2; suma(20); if(J.v<=0){ J.muere=40; suma(2000+nivel*500); for(i=0;i<8;i++) balas[i].on=0; } return 1; }
   if(ty>J.y+36) return 0;
   if(!J.inv&&J.t>60){
-    if(J.fase==1){ if(lx>6&&lx<30&&J.iz>0){ da=1; if(!--J.iz){ explota(J.x+18,J.y+36,20,2); S_JEFE; } }
-      else if(lx>82&&lx<106&&J.de>0){ da=1; if(!--J.de){ explota(J.x+94,J.y+36,20,2); S_JEFE; } } }
+    if(J.fase==1){ if(lx>6&&lx<30&&J.iz>0){ da=1; if(!--J.iz){ explota(J.x+18,J.y+36,20,2); S_TORRETA; } }
+      else if(lx>82&&lx<106&&J.de>0){ da=1; if(!--J.de){ explota(J.x+94,J.y+36,20,2); S_TORRETA; } } }
     else da=lx>42&&lx<70; }
   if(!da){ explota(tx,ty+4,1,1); return 1; }
   J.v--; J.bl=2; suma(30); f=J.v<=0?4:J.v<=J.max/3?3:J.v<=J.max/3*2?2:1;
   if(f>J.fase){ for(i=0;i<8;i++) balas[i].on=0;
     if(f==4){ J.muere=80; J.rayo=0; suma(10000); for(i=0;i<8;i++) if(ene[i].on){ explota(ene[i].x+8,ene[i].y+6,4,1); ene[i].on=0; } }
-    else { J.fase=f; J.inv=45; J.cad=50; J.n=J.rayo=0; explota(J.x+56,J.y+30,30,3); S_JEFE; marcoF=8; vistejefe(); Mya=1; } }
+    else { J.fase=f; J.inv=45; J.cad=50; J.n=J.rayo=0; explota(J.x+56,J.y+30,30,3); S_FASE; marcoF=8; vistejefe(); Mya=1; } }
   return 1;
 }
 static void mueveNave(void){
@@ -387,7 +403,7 @@ static void tickJuego(void){
   for(i=0,s=tiros;i<5;i++,s++) if(s->on){
     s->y-=9; if(s->y<Y0-6||(J.on&&danaJefe(s->x+8,s->y))){ s->on=0; continue; }
     for(j=0,e=ene;j<8;j++,e++) if(e->on&&e->t>0&&s->x+12>e->x&&s->x+4<e->x+16&&s->y<e->y+11&&s->y+10>e->y){ s->on=0;
-      if(--e->v<=0){ e->on=0; suma(T_PTS[e->tipo]); explota(e->x+8,e->y+6,9,1); S_PUM; } else e->bl=2; break; } }
+      if(--e->v<=0){ e->on=0; suma(T_PTS[e->tipo]); explota(e->x+8,e->y+6,9,1); S_ENE(e->tipo); } else { e->bl=2; S_TOCA; } break; } }
   hx=nave.x+5; hy=nave.y+4;
   for(i=0,e=ene;i<8;i++,e++) if(e->on){ if(e->bl) e->bl--; mueveEnemigo(e);
     if(e->on&&e->t>0&&nave.viva&&!nave.inv&&hx+4>e->x&&hx<e->x+14&&hy+8>e->y&&hy<e->y+10){ e->on=0; explota(e->x+8,e->y+6,9,1); golpe(); } }
@@ -469,7 +485,7 @@ static void entra(u8 n){
   nivel=n; vacia(); hueco1=0; ola=0; espOla=20; estado=INTRO; reloj=0; astroT=60;
   relleno(BUF,64,ALTO,0); tablero(); muroY=0; muros(0);
   c[6]='1'+n; mensaje(76,64); grande(80,n==FINAL?"FINAL":c,6,AMARILLO,ROJO); centro(124,NIV[n].nombre,CIAN);
-  S_WARP; suena();
+  calla(); S_WARP; suena();
   bolsa=bolsaFija; empaqueta(&sAstro[0],&R_ASTRO[NIV[n].astro],0,4,1); empaqueta(&sAstro[1],&R_ASTRO[(n&1)?5:6],0,4,1);
   { u8 usa=n==FINAL?32:0; if(n<FINAL) for(i=0;i<8;i++) usa|=1<<NIV[n].ola[i].tipo;
     for(t=0;t<6;t++) if(usa&(1<<t)) for(i=0;i<2;i++) empaqueta(&sEne[t][i],&R_ENE[t*2+i],NIV[n].mapa,1,0); }
@@ -528,7 +544,7 @@ int main(u16 d1){
     sigue=((k1&(1|64))&&!(kp&(1|64)));
     reloj2++; mueveAstro(); if(warp&&++warp>46) warp=0;
     if(estado==INTRO){ reloj++; nave.y=250-reloj; if(nave.y<200) nave.y=200; if(!warp){ estado=JUEGO; reloj=0; nave.emp=0; mensaje(0,0); } }
-    else if(estado==JUEGO){ tickJuego(); if(estado==FIN){ char t[16]="PUNTOS "; mensaje(84,86); grande(90,"FIN DE PARTIDA",3,ROJO,MAGENTA); cifras(t+7,puntos,6); centro(124,t,BLANCO); centro(150,"ENTER REINICIA",VERDE); S_JEFE; } }
+    else if(estado==JUEGO){ tickJuego(); if(estado==FIN){ char t[16]="PUNTOS "; mensaje(84,86); grande(90,"FIN DE PARTIDA",3,ROJO,MAGENTA); cifras(t+7,puntos,6); centro(124,t,BLANCO); centro(150,"ENTER REINICIA",VERDE); S_FASE; } }
     else if(estado==LIMPIO){
       reloj++; for(i=0;i<8;i++) ene[i].on=balas[i].on=0; for(i=0;i<5;i++) if(tiros[i].on&&(tiros[i].y-=9)<Y0) tiros[i].on=0;
       if(!nave.viva){ nave.viva=1; nave.x=120; nave.y=206; nave.bl=0; } if(vidas<=0) vidas=1;
@@ -536,7 +552,7 @@ int main(u16 d1){
       if(reloj==40){ warp=1; S_WARP; }
       if(reloj>50){ nave.pose=-3; nave.emp=-1; nave.y-=(reloj-50)>>1; if(nave.y<Y0-40) nave.y=Y0-40; }
       if(reloj>88){
-#ifdef NIVEL0
+#if defined(NIVEL0)&&!defined(SIGUE)
         if(nivel<FINAL){ entra(nivel); continue; }
 #endif
         if(nivel<FINAL){ entra(nivel+1); continue; }
