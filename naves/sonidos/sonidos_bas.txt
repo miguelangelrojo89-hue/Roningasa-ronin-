@@ -1,0 +1,122 @@
+100 REMark ===== ALAS DE RONIN - PROBADOR DE SONIDOS =====
+110 REMark Impares: laser. Pares: destruccion.
+120 REMark Cada paso en los DATA del final:
+130 REMark duracion,tono1,tono2,intervalo,salto,vueltas,difuso,azar,espera
+140 MODE 4
+150 DIM n$(20,16),np(20),s(20,3,9)
+160 RESTORE 3000
+170 FOR i=1 TO 20
+180   READ n$(i),np(i)
+190   FOR j=1 TO np(i)
+200     FOR k=1 TO 9:READ s(i,j,k)
+210   END FOR j
+220 END FOR i
+230 WINDOW #1,448,200,32,16:PAPER #1,0:INK #1,7:CLS #1
+240 las=1:des=2:act=1:num=0
+250 pantalla
+260 REPeat bucle
+270   estado
+280   k=CODE(INKEY$(-1))
+290   SELect ON k
+300     =48 TO 57
+310       num=num*10+k-48
+320       IF num>20 THEN num=k-48
+330     =10
+340       IF num>0 THEN elige num
+350       num=0:toca act
+360     =32:num=0:toca act
+370     =208:num=0:IF act>2 THEN elige act-2
+380            toca act
+390     =216:num=0:IF act<19 THEN elige act+2
+400            toca act
+410     =192:num=0:IF act MOD 2=0 THEN elige act-1
+420            toca act
+430     =200:num=0:IF act MOD 2=1 THEN elige act+1
+440            toca act
+450     =82,114:num=0:rafaga
+460     =67,99:num=0:combate
+470     =84,116:num=0:todos
+480     =65,97:num=0:antiguos
+490     =27:EXIT bucle
+500   END SELect
+510 END REPeat bucle
+520 CLS #1:PRINT #1,"Laser elegido: ";las;" ";n$(las)
+530 PRINT #1,"Destruccion elegida: ";des;" ";n$(des)
+540 STOP
+1000 DEFine PROCedure pantalla
+1010   LOCal i
+1020   CLS #1:INK #1,2
+1030   AT #1,0,14:PRINT #1,"ALAS DE RONIN - PRUEBA DE SONIDOS"
+1040   INK #1,4:AT #1,2,3:PRINT #1,"LASER":AT #1,2,38:PRINT #1,"DESTRUCCION"
+1050   FOR i=1 TO 20:linea i
+1060   INK #1,7
+1070   AT #1,14,3:PRINT #1,"Numero y ENTER, o flechas: elegir y oir"
+1080   AT #1,15,3:PRINT #1,"ESPACIO: repetir      R: rafaga"
+1090   AT #1,16,3:PRINT #1,"C: combate con el laser y la destruccion marcados"
+1100   AT #1,17,3:PRINT #1,"T: todos seguidos     A: los actuales del juego"
+1110   AT #1,18,3:PRINT #1,"ESC: salir"
+1120 END DEFine
+1200 DEFine PROCedure linea(i)
+1210   LOCal c
+1220   c=3:IF i MOD 2=0 THEN c=38
+1230   IF i=las OR i=des THEN
+1240     STRIP #1,2:INK #1,7
+1250   ELSE
+1260     STRIP #1,0:INK #1,7
+1270   END IF
+1280   IF i=act THEN STRIP #1,7:INK #1,0
+1290   AT #1,3+INT((i-1)/2),c
+1300   IF i<10 THEN PRINT #1," ";
+1310   PRINT #1,i;"  ";n$(i);FILL$(" ",18-LEN(n$(i)));
+1320   STRIP #1,0:INK #1,7
+1330 END DEFine
+1400 DEFine PROCedure elige(i)
+1410   LOCal a,b
+1420   a=act:b=las:IF i MOD 2=0 THEN b=des
+1430   act=i
+1440   IF i MOD 2=0 THEN des=i:ELSE las=i
+1450   linea a:linea b:linea i
+1460 END DEFine
+1500 DEFine PROCedure estado
+1510   AT #1,19,3:INK #1,4
+1520   PRINT #1,"Numero: ";
+1530   IF num>0 THEN PRINT #1,num;
+1540   PRINT #1,"   ":INK #1,7
+1550 END DEFine
+1600 DEFine PROCedure toca(i)
+1610   LOCal j
+1620   FOR j=1 TO np(i)
+1630     BEEP s(i,j,1),s(i,j,2),s(i,j,3),s(i,j,4),s(i,j,5),s(i,j,6),s(i,j,7),s(i,j,8)
+1640     PAUSE s(i,j,9)
+1650   END FOR j
+1660 END DEFine
+1700 DEFine PROCedure rafaga
+1710   LOCal i,e
+1720   e=10-dura(act):IF e<1 THEN e=1
+1730   FOR i=1 TO 10:toca act:PAUSE e
+1740 END DEFine
+1800 DEFine FuNction dura(i)
+1810   LOCal j,t
+1820   t=0
+1830   FOR j=1 TO np(i):t=t+s(i,j,9)
+1840   RETurn t
+1850 END DEFine
+1900 DEFine PROCedure combate
+1910   LOCal i,j,e
+1920   e=10-dura(las):IF e<1 THEN e=1
+1930   FOR i=1 TO 5
+1940     FOR j=1 TO 4:toca las:PAUSE e
+1950     toca des
+1960   END FOR i
+1970 END DEFine
+2000 DEFine PROCedure todos
+2010   LOCal i
+2020   FOR i=1 TO 20
+2030     elige i:toca i:PAUSE 40
+2040   END FOR i
+2050 END DEFine
+2100 DEFine PROCedure antiguos
+2110   LOCal i
+2120   FOR i=1 TO 4:BEEP 1536,23:PAUSE 10
+2130   BEEP 3584,139:PAUSE 14
+2140 END DEFine
