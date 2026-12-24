@@ -1,0 +1,1 @@
+{"private":true,"scripts":{"imagenes":"node gen.cjs && python3 ql.py"},"dependencies":{"three":"0.188.0","@fontsource/cinzel-decorative":"5.3.1"}}
