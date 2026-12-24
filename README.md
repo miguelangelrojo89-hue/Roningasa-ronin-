@@ -93,3 +93,7 @@ python3 foto_a_scr.py foto.jpg salida_scr 8 fs              # conversor general
 Los scripts usan las fuentes DejaVu y Noto CJK, que vienen en la mayoría de los Linux. En otros sistemas cambia las rutas que hay al principio de cada script.
 
 Las pantallas `_scr` son un volcado tal cual de los 32768 bytes de la memoria de vídeo del QL, en MODE 8 (256×256, 8 colores). Se cargan con `LBYTES fichero,131072`.
+
+## Alas de Ronin
+
+En [`naves/`](naves/LEEME.md) hay otro juego para el QL: un shooter de naves que reutiliza las letras, los ladrillos y la música del Ronin.

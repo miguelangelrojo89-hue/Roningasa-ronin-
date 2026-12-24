@@ -1,6 +1,43 @@
-# Alas de Ronin (paso 1: prototipo)
+# Alas de Ronin
 
-- `gen.py`: dibujos, letras del Ronin, título y planetas. Genera `prototipo/datos.js`.
-- `prototipo/`: el juego en el navegador. Abre `index.html`.
+Shooter de naves de scroll vertical para el **Sinclair QL**: seis niveles, una nave grande al final de cada uno y una nave nodriza con tres fases. Usa las letras, los ladrillos, el truco y la música del Ronin.
 
-Pendiente: port al 68008, menú y portada en el QL, música QSound.
+![Presentación](docs/naves_pre_scr.png)
+![Menú](docs/naves_scr.png)
+
+## Jugar en un QL
+
+Hace falta **memoria ampliada**: el juego reserva 90 000 bytes. En las pruebas emuladas no arrancó con 128 KB y sí con 384 KB y 640 KB.
+
+1. Copia todo lo que hay en `ql/` a un disquete o a un disco duro.
+2. Desde disquete arranca solo con `boot`. Desde disco duro: `LRUN win1_boot_naves`.
+
+Con otra unidad, cambia `dev$` en la línea 130 de `naves_bas` y el nombre en `boot`. Con una tarjeta QSound suena música en la presentación hasta que pulses una tecla; sin ella dura 10 segundos.
+
+| Tecla | Acción |
+|---|---|
+| O / P | Izquierda / derecha |
+| Q / A | Arriba / abajo |
+| ESPACIO | Disparar (se puede dejar pulsado) |
+| ESC | Volver al menú (mantener) |
+| ENTER | Otra partida tras perder |
+
+## Compilar
+
+Con `gcc-m68k-linux-gnu`, Python 3 y Pillow:
+
+```sh
+cd src
+python3 empaqueta.py      # genera la carpeta ql/ completa
+```
+
+- `gen.py`: dibujos comunes al prototipo y al QL. `prototipo/`: versión de navegador.
+- `src/naves.c`: lógica. `src/rutinas.S`: ensamblador para mover bloques, máscaras, estrellas y muros. `src/start.S`: arranque y reubicación.
+- `src/perfil.py`: ciclos por función (necesita `unicorn`); se detiene si hay un acceso a dirección impar, que colgaría un 68008.
+- `src/prueba.py` y `prueba_menu.py`: partida automática y recorrido del menú en el emulador [sQLux](https://github.com/SinclairQL/sQLux) a velocidad de QL.
+
+No quites `-mstrict-align -fno-store-merging` de `build.py`: sin ellas GCC puede unir dos bytes en una palabra impar.
+
+## Velocidad
+
+Objetivo: 25 fotogramas por segundo. Medido en sQLux (68008 a 7,5 MHz, con contención de pantalla y 640 KB), incluida la carga de niveles: 22,5 a 24 en los niveles 1 a 6 y unos 20 con la nodriza. No está probado en una máquina real.
