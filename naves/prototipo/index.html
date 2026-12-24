@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Alas de Ronin, prototipo QL</title>
+<meta name="claude:search" content="Prototipo jugable de Alas de Ronin, un shooter de naves de scroll vertical en estilo Sinclair QL: 8 colores, marco blanco y muros de ladrillo a los lados. Seis niveles con nave grande al final y una nave nodriza con tres fases. Se juega con O, P, Q, A y Espacio, o con las teclas en pantalla. Incluye selector de nivel y medidor de carga estimada del QL.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--caja:#17181a;--surco:#0c0d0e;--tinta:#f2f2ee;--suave:#b4b6b8;--rojo:#e0261b}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--caja) repeating-linear-gradient(90deg,var(--surco) 0 3px,transparent 3px 14px);color:var(--tinta);font:16px/1.45 "Barlow Semi Condensed",system-ui,sans-serif;overflow-x:clip}
+main{max-width:min(1000px,calc((100vh - 230px)*1.3334));min-width:min(100%,560px);margin:auto;padding:14px 12px 28px}
+canvas{display:block;width:100%;aspect-ratio:4/3;background:#000;border-radius:6px;touch-action:manipulation;cursor:pointer}
+#teclado{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:14px 0}
+.grupo{display:grid;gap:8px;grid-template-columns:repeat(2,1fr)}
+button,select{font:inherit;color:var(--tinta)}
+.tecla{height:60px;min-width:60px;border:0;border-radius:8px;background:radial-gradient(ellipse at 50% 45%,#050505 55%,#26282b);box-shadow:0 4px 0 #000,inset 0 1px 0 #44474a;touch-action:none;user-select:none;-webkit-user-select:none;line-height:1.05;padding:4px 6px}
+.tecla b{display:block;font-size:22px}.tecla span{font-size:13px;color:var(--suave)}
+.tecla.on{transform:translateY(3px);box-shadow:0 1px 0 #000;background:var(--rojo)}.tecla.on span{color:#fff}
+.espacio{flex:1;max-width:340px}
+#taller{background:#000;border-top:4px solid var(--rojo);padding:14px 16px;display:grid;gap:12px}
+h1{font-size:19px;line-height:1.2;margin:0}
+.fila{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.fila button,select{min-height:44px;min-width:44px;padding:0 12px;border:1px solid #55585c;border-radius:6px;background:#1d1f21;cursor:pointer;font-size:16px}
+.fila button:hover{background:var(--rojo);border-color:var(--rojo)}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.pista{flex:1;min-width:120px;height:14px;background:#2a2c2f}
+#carga{height:100%;width:0;background:#28c840}#carga.alta{background:var(--rojo)}
+#cargaTxt{min-width:3.4em;font-weight:700;font-variant-numeric:tabular-nums}
+p{margin:0;color:var(--suave);max-width:70ch}
+</style>
+</head>
+<body>
+<main>
+<canvas id="pantalla" width="1024" height="768" aria-label="Pantalla del juego Alas de Ronin"></canvas>
+<div id="teclado">
+  <div class="grupo"><button class="tecla" data-k="o"><b>O</b><span>Izquierda</span></button><button class="tecla" data-k="p"><b>P</b><span>Derecha</span></button></div>
+  <button class="tecla espacio" data-k=" "><b>Espacio</b><span>Dispara / elige</span></button>
+  <div class="grupo" style="grid-template-columns:1fr"><button class="tecla" data-k="q"><b>Q</b><span>Arriba</span></button><button class="tecla" data-k="a"><b>A</b><span>Abajo</span></button></div>
+</div>
+<section id="taller">
+  <h1>Taller del prototipo (no irá en el QL)</h1>
+  <div class="fila" id="niveles"><span>Ir a nivel</span><button data-n="0">1</button><button data-n="1">2</button><button data-n="2">3</button><button data-n="3">4</button><button data-n="4">5</button><button data-n="5">6</button><button data-n="6">Nodriza</button></div>
+  <div class="fila"><label for="dificultad">Dificultad</label><select id="dificultad"><option value="0">Fácil</option><option value="1">Normal</option><option value="2">Difícil</option></select><button id="sonido">Sonido: sí</button></div>
+  <div class="fila"><span>Carga estimada del 68008</span><div class="pista"><div id="carga"></div></div><span id="cargaTxt">0 %</span></div>
+  <p>Pico del último segundo a 25 fotogramas/s. Es un cálculo aproximado de lo que costaría dibujar en el QL, no una medida en la máquina.</p>
+</section>
+</main>
+<script src="datos.js"></script>
+<script src="juego.js"></script>
+</body>
+</html>
