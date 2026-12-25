@@ -8,7 +8,7 @@
 170 cual=1:opc=1:dific=1:fin=0:mus=0:rec=0
 180 MODE 8
 190 REMark la memoria se reserva una sola vez: codigo + bufer + sprites
-200 cod=RESPR(90000)
+200 cod=RESPR(96000)
 210 LBYTES dev$&"naves_pre_scr",131072
 220 musica
 230 vaciar:portada

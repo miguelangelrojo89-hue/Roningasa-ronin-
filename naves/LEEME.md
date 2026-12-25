@@ -1,13 +1,13 @@
 # Alas de Ronin
 
-Shooter de naves de scroll vertical para el **Sinclair QL**: seis niveles, una nave grande al final de cada uno y una nave nodriza con tres fases. Usa las letras, los ladrillos, el truco y la música del Ronin.
+Shooter de naves de scroll vertical para el **Sinclair QL**: seis niveles, una nave grande al final de cada uno y una nave nodriza con tres fases que, al caer, suelta una última nave: el Shogun. Usa las letras, los ladrillos, el truco y la música del Ronin.
 
 ![Presentación](docs/naves_pre_scr.png)
 ![Menú](docs/naves_scr.png)
 
 ## Jugar en un QL
 
-Hace falta **memoria ampliada**: el juego reserva 90 000 bytes. En las pruebas emuladas no arrancó con 128 KB y sí con 384 KB y 640 KB.
+Hace falta **memoria ampliada**: el juego reserva 96 000 bytes. En las pruebas emuladas no arrancó con 128 KB y sí con 384 KB y 640 KB.
 
 1. Copia todo lo que hay en `ql/` a un disquete o a un disco duro.
 2. Desde disquete arranca solo con `boot`. Desde disco duro: `LRUN win1_boot_naves`.

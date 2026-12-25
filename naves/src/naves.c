@@ -98,7 +98,7 @@ typedef struct{ u8 on; short x,y,vx,vy; } Bala;
 typedef struct{ u8 v,g,np; short x,y,vx,vy; u16 po; } Part;
 static Ene ene[8]; static Bala balas[8],tiros[5]; static Part part[40]; static u8 ip,pvivas,phubo;
 static struct{ short x,y,muerta; s8 pose,emp; u8 cad,inv,viva,bl; } nave;
-static struct{ u8 on,fin,fase,bl,inv,rayo,muere,n; short x,y,w,h,t,v,max,cad,iz,de,rx; } J;
+static struct{ u8 on,fin,fase,bl,inv,rayo,muere,n,sep,esc; short x,y,w,h,t,v,max,cad,iz,de,rx; } J;
 static u8 estado,dif,nivel,ola,warp,muroY,marcoF,dios,reloj2,k1,kp,k5,k6,c5,c6,cidx; static s8 vidas;
 static short reloj,espOla; static u32 puntos,proxVida;
 static u8 kiz,kde,ksu,kba,kti;
@@ -118,7 +118,7 @@ static u8 angulo(short dx,short dy){         /* 32 direcciones, sin arcotangente
 /* ---------- sprites pre-desplazados ---------- */
 typedef struct{ u16*d[4]; u8 pal,alto; } Spr;
 static u8 *BUF,*bolsa,*bolsaNivel;
-static Spr sNave[3],sFuego[3],sEne[6][2],sJefe,sParte[4],sBala[2],sTiro;
+static Spr sNave[3],sFuego[3],sEne[6][2],sJefe,sShogun,sParte[4],sBala[2],sTiro;
 static u16 TC[4][8];                         /* color c en el pixel j de la palabra */
 static const u16 KM[4]={0xFFFF,0x3F3F,0x0F0F,0x0303};
 static void empaqueta(Spr*s,const Raw*r,const u8*mapa,u8 paso,u8 opaco){
@@ -216,12 +216,12 @@ static void num(short x,u32 n,u32*v){                           /* solo repinta 
   if(*v==0xFFFFFFFF) b[0]=b[1]=b[2]=b[3]=b[4]=b[5]=0; else cifras(b,*v,6);
   *v=n; c[1]=0; for(i=0;i<6;i++) if(a[i]!=b[i]){ c[0]=a[i]; txt(x+i*4,240,c,AMARILLO); }
 }
-static void pie(void){ caja(4,247,248,5,NEGRO); txt(8,247,J.on?NIV[nivel].jefe:NIV[nivel].nombre,CIAN); vBar=-1; }
+static void pie(void){ caja(4,247,248,5,NEGRO); txt(8,247,J.on&&J.esc?"SHOGUN":J.on?NIV[nivel].jefe:NIV[nivel].nombre,CIAN); vBar=-1; }
 static void marcador(void){
   char t[4]; u8 v=dios?200:vidas<0?0:vidas;
   num(36,puntos,&vPts); num(212,record,&vRec);
   if(v!=vVid){ vVid=v; txt(96,240,"    ",0); if(dios) txt(96,240,"DIOS",AMARILLO); else { cifras(t,v,2); txt(96,240,t,AMARILLO); } }
-  if(J.on){ const char*n=NIV[nivel].jefe; short x=12,w,b; while(*n++) x+=4; w=248-x; b=J.v<=0?0:(J.v*w+J.max-1)/J.max;
+  if(J.on){ const char*n=J.esc?"SHOGUN":NIV[nivel].jefe; short x=12,w,b; while(*n++) x+=4; w=248-x; b=J.v<=0?0:(J.v*w+J.max-1)/J.max;
     if(vBar<0||vFase!=J.fase){ u8 c=J.fin?(J.fase==1?VERDE:J.fase==2?AMARILLO:ROJO):ROJO; caja(x,247,w,5,AZUL); caja(x,247,b,5,c);
       if(J.fin){ caja(x+w/3,247,1,5,BLANCO); caja(x+w*2/3,247,1,5,BLANCO); } }
     else if(b<vBar) caja(x+b,247,vBar-b,5,AZUL);
@@ -315,14 +315,20 @@ static void mueveEnemigo(Ene*e){
   if(e->y>Y0&&e->y<150&&e->x>X0&&e->x<X1-16&&(rnd()&1023)<TIRO[dif][nivel]) { apunta(e->x+8,e->y+10,nivel<2,0); S_BALA; }
 }
 /* ---------- jefes ---------- */
+static void acopla(void){                                        /* el Shogun sobre el casco, en el propio dibujo opaco */
+  u8 k,y,i,n=sShogun.pal,par=n&~1; for(k=0;k<4;k+=2){ const u16*o=sShogun.d[k]; u16*w=sJefe.d[k]+8;
+    for(y=0;y<sShogun.alto;y++,o+=n<<1,w+=sJefe.pal) for(i=0;i<n;i++){ u8 b=i<par?((i>>1)<<2)+(i&1):i<<1; w[i]=(w[i]&o[b])|o[b+(i<par?2:1)]; } }
+}
 static void vistejefe(void){                                      /* la nodriza cambia de colores en cada fase */
-  static const u8 F[3][8]={IGUAL,{0,2,1,3,4,6,6,7},{0,3,2,2,4,6,6,7}}; u8 i;
+  static const u8 F[3][8]={IGUAL,{0,2,1,3,4,6,6,7},{0,3,2,2,4,6,6,7}}; const u8*f; u8 i; static u8*bolsaParte;
   bolsa=bolsaNivel;
-  if(nivel==FINAL){ empaqueta(&sJefe,&R_JEFE[6],F[J.fase?J.fase-1:0],2,1); for(i=0;i<4;i++) empaqueta(&sParte[i],&R_PARTE[i],0,2,0); }
-  else empaqueta(&sJefe,&R_JEFE[nivel],0,2,0);
+  if(nivel!=FINAL){ empaqueta(&sJefe,&R_JEFE[nivel],0,2,0); return; }
+  if(J.fase<2){ for(i=0;i<4;i++) empaqueta(&sParte[i],&R_PARTE[i],0,2,0); bolsaParte=bolsa; }     /* las piezas no cambian */
+  f=F[J.fase?J.fase-1:0]; bolsa=bolsaParte; empaqueta(&sJefe,&R_JEFE[6],f,2,1);
+  if(J.sep) empaqueta(&sShogun,&R_JEFE[7],0,2,0); else { empaqueta(&sShogun,&R_JEFE[7],f,2,0); acopla(); }
 }
 static void sacaJefe(void){
-  J.fin=nivel==FINAL; J.on=1; J.fase=1; J.bl=J.inv=J.rayo=J.muere=J.n=0; J.t=0; J.cad=40;
+  J.fin=nivel==FINAL; J.on=1; J.fase=1; J.bl=J.inv=J.rayo=J.muere=J.n=J.sep=J.esc=0; J.t=0; J.cad=40;
   J.w=J.fin?112:40; J.h=J.fin?48:28; J.x=J.fin?72:108; J.y=Y0-50; J.v=J.max=(NIV[nivel].vida*(3+dif))>>2;
   J.iz=J.de=J.v/6; if(J.fin) J.v=J.max=J.iz*6; pie();
 }
@@ -343,9 +349,32 @@ static void mueveNodriza(short t){
   else if((J.n&3)==0){ J.rayo=50; J.cad=30+e; S_ALARMA; }
   else { abanico(cx,cy,6,11,64+rnd()%24-12); J.cad=22+e; }
 }
+/* La nodriza se parte: tiembla, se suelta el Shogun y el casco cae deshaciendose a trozos de 16x8 */
+#define SEP0 170
+#define SEP1 125
+#define SEP2 41
+static short Sx,Sy;                                              /* el Shogun mientras se separa */
+static void quitaTrozo(u8 n){
+  u8 k,y,c=(n%7)<<2,f=(n/7)<<3; for(k=0;k<4;k+=2){ u16*w=sJefe.d[k]+(u16)f*sJefe.pal+c; for(y=0;y<8;y++,w+=sJefe.pal){ w[0]=w[1]=w[2]=w[3]=0; if(c==24) w[4]=0; } }
+  if(n&1) explota(J.x+(c<<2)+8,J.y+f+4,5,2);
+}
+static void separa(void){
+  u8 i=--J.sep;
+  if(i>=SEP1){                                                   /* 1. tiembla y arde */
+    J.x+=(i&2)?2:-2; if(!(i&3)){ explota(J.x+6+rnd()%100,J.y+8+rnd()%36,8,2); S_PUM; } if(!(i&15)) marcoF=8;
+    if(i==SEP1){ Sx=J.x+32; Sy=J.y; vistejefe(); Mya=1; marcoF=8; explota(Sx+24,Sy+20,34,3); S_TORRETA; mensaje(150,20); centro(155,"EL SHOGUN ESCAPA",AMARILLO); }
+  } else if(i>=SEP2){                                            /* 2. el casco cae y se deshace; el Shogun despega */
+    u8 t=SEP1-i; if(t&1){ J.y++; quitaTrozo((u16)(t>>1)*25%42); } if(!(t&7)) S_PUM;
+    if(t<24){ if((t&3)==1&&Sy>Y0+2) Sy--; } else { Sx+=lim(104-Sx,-2,2); Sy=Y0+6+((sen(t*6)*4)>>7); }
+    if(!(t&1)) explota(Sx+((t&2)?14:34),Sy+2,1,1);
+    if(i==SEP2){ J.fin=0; J.esc=1; { u8 k; for(k=0;k<4;k++) sJefe.d[k]=sShogun.d[k]; sJefe.pal=sShogun.pal; sJefe.alto=sShogun.alto; } J.x=Sx; J.y=Sy; J.w=48; J.h=24; J.v=J.max=(36*(3+dif))>>2; J.fase=1; J.bl=J.inv=J.rayo=J.n=0; pie(); S_ALARMA; }
+  } else {                                                       /* 3. se encara */
+    J.y=Y0+6+((sen(i*6)*4)>>7); if(i==20) S_ALARMA; if(!i){ mensaje(0,0); J.t=40; J.cad=20; } }
+}
 static void mueveJefe(void){
   short t=J.t++,u,mx,my,c,paso,cx,cy; u8 e=D_ESP[dif],ira,i;
   if(J.bl) J.bl--; if(J.inv) J.inv--;
+  if(J.sep){ separa(); return; }
   if(J.muere){ if((J.muere&3)==0){ explota(J.x+rnd()%J.w,J.y+rnd()%J.h,8,2); S_PUM; }
     if(--J.muere==0){ explota(J.x+(J.w>>1),J.y+(J.h>>1),40,3); S_JEFE; marcoF=8; J.on=0; pie(); reloj=0; estado=LIMPIO; } return; }
   if(J.fin){ mueveNodriza(t); return; }
@@ -357,23 +386,27 @@ static void mueveJefe(void){
   case 2: c=u%150; mx+=(sen(u*3)*84)>>7; my=Y0+8; if(c>90) my+=(sen(((c-90)*34)>>4)*110)>>7; break;
   case 3: { static const u8 PX[6]={24,190,108,190,24,108},PY[6]={8,8,60,50,50,14}; c=(u/45)%6; mx=PX[c]; my=Y0+PY[c]; break; }
   case 4: mx+=(cos_(u*3)*78)>>7; my+=40+((sen(u*3)*42)>>7); break;
+  case FINAL: c=u%170; if(c<116){ mx=104+((sen(u*3)*84)>>7); my=Y0+28+((sen(u*6)*22)>>7); }       /* ochos y picados */
+    else { mx=c<132?nave.x-16:J.x; my=Y0+10+((sen(((c-116)*38)>>4)*126)>>7); if(!(c&1)) explota(J.x+((c&2)?14:34),J.y+1,1,1); } break;
   case 5: c=u%130; mx=c<80?nave.x-12:J.x; if(c>90) my+=(sen(((c-90)*51)>>4)*130)>>7; break;
   }
-  paso=nivel==3?7:5; J.x+=lim(mx-J.x,-paso,paso); J.y+=lim(my-J.y,-6,6); J.x=lim(J.x,X0+2,X1-42);
+  paso=nivel==3||J.esc?7:5; J.x+=lim(mx-J.x,-paso,paso); J.y+=lim(my-J.y,-6,6); J.x=lim(J.x,X0+2,X1-2-J.w);
   if(--J.cad>0) return;
-  S_BJEFE; cx=J.x+20; cy=J.y+24; ira=J.v*2<J.max;
+  S_BJEFE; cx=J.x+(J.w>>1); cy=J.y+J.h-4; ira=J.v*2<J.max;
   switch(nivel){
   case 0: if(ira) abanico(cx,cy,3,12,64); else bala(cx,cy,64,44); J.cad=26+e; break;
   case 1: bala(J.x+6,cy,64,56); bala(J.x+34,cy,64,56); if(ira) apunta(cx,cy,0,0); J.cad=24+e; break;
   case 2: abanico(cx,cy,ira?5:3,14,64); J.cad=30+e; break;
   case 3: apunta(cx,cy,0,14); J.cad=++J.n%3?5:26+e; break;
   case 4: for(i=0;i<(ira?8:6);i++) bala(cx,cy-10,i*32+t*4,40); J.cad=34+e; break;
+  case FINAL: if(++J.n%4==0&&ira) for(i=0;i<8;i++) bala(cx,cy-8,i*32+t*4,44); else if(J.n&1) abanico(cx,cy,ira?5:3,11,angulo(nave.x+8-cx,nave.y-cy));
+    else { bala(J.x+4,cy,64,60); bala(J.x+42,cy,64,60); } J.cad=(ira?17:23)+e; break;
   case 5: if(ira) abanico(cx,cy,4,10,angulo(nave.x+8-cx,nave.y-cy)); else apunta(cx,cy,0,10); J.cad=(ira?26:14)+e; break;
   }
 }
 static u8 danaJefe(short tx,short ty){
   short lx=tx-J.x; u8 da=0,i,f;
-  if(J.muere||lx<0||lx>J.w||ty>J.y+J.h-6||ty<J.y-8) return 0;
+  if(J.muere||J.sep||lx<0||lx>J.w||ty>J.y+J.h-6||ty<J.y-8) return 0;
   if(!J.fin){ J.v--; J.bl=2; suma(20); if(J.v<=0){ J.muere=40; suma(2000+nivel*500); for(i=0;i<8;i++) balas[i].on=0; } return 1; }
   if(ty>J.y+36) return 0;
   if(!J.inv&&J.t>60){
@@ -383,7 +416,7 @@ static u8 danaJefe(short tx,short ty){
   if(!da){ explota(tx,ty+4,1,1); return 1; }
   J.v--; J.bl=2; suma(30); f=J.v<=0?4:J.v<=J.max/3?3:J.v<=J.max/3*2?2:1;
   if(f>J.fase){ for(i=0;i<8;i++) balas[i].on=0;
-    if(f==4){ J.muere=80; J.rayo=0; suma(10000); for(i=0;i<8;i++) if(ene[i].on){ explota(ene[i].x+8,ene[i].y+6,4,1); ene[i].on=0; } }
+    if(f==4){ J.sep=SEP0; J.rayo=J.inv=0; suma(10000); for(i=0;i<8;i++) if(ene[i].on){ explota(ene[i].x+8,ene[i].y+6,4,1); ene[i].on=0; } }
     else { J.fase=f; J.inv=45; J.cad=50; J.n=J.rayo=0; explota(J.x+56,J.y+30,30,3); S_FASE; marcoF=8; vistejefe(); Mya=1; } }
   return 1;
 }
@@ -410,7 +443,7 @@ static void tickJuego(void){
   for(i=0,s=balas;i<8;i++,s++) if(s->on){ short x,y; s->x+=s->vx; s->y+=s->vy; x=s->x>>4; y=s->y>>4;
     if(x<X0||x>X1-3||y<Y0||y>Y1-2) s->on=0;
     else if(nave.viva&&!nave.inv&&x+2>hx&&x<hx+6&&y+3>hy&&y<hy+9){ s->on=0; golpe(); } }
-  if(J.on){ mueveJefe(); if(J.on&&!J.muere&&nave.viva&&hx+1>J.x&&hx<J.x+J.w-5&&hy<J.y+J.h-5&&hy+6>J.y) golpe(); }
+  if(J.on){ mueveJefe(); if(J.on&&!J.muere&&!J.sep&&nave.viva&&hx+1>J.x&&hx<J.x+J.w-5&&hy<J.y+J.h-5&&hy+6>J.y) golpe(); }
   else if(estado==JUEGO){ if(espOla) espOla--;
     if(nivel<FINAL&&ola<8){ if(!espOla&&lanzaOla(&NIV[nivel].ola[ola])){ espOla=NIV[nivel].ola[ola].sep-dif*8; ola++; } }
     else if(!espOla){ for(i=0;i<8;i++) if(ene[i].on) return;
@@ -421,7 +454,7 @@ static void tickJuego(void){
 /* ---------- fondo y pintado ---------- */
 static void quitaAstro(void){ if(A.on){ A.on=0; A.cambia=2; } }
 static void mueveAstro(void){
-  if(A.cambia) return;
+  if(A.cambia||nivel==FINAL) return;                              /* con la nodriza no hay astros: es opaca */
   if(A.on){ if(warp){ quitaAstro(); astroT=60; return; } if(reloj2&1){ A.ya=A.y; A.y++; A.cambia=1; if(A.y>=ALTO){ A.on=0; A.cambia=2; astroT=150+(rnd()&127); } } }
   else if(!warp&&--astroT<=0){ Spr*s=&sAstro[(rnd()&3)?0:1]; A.on=1; A.pal=s->pal; A.alto=s->alto; A.d=s->d[0]; A.y=A.ya=-(short)s->alto; A.c=5+rnd()%(55-s->pal); }
 }
@@ -449,9 +482,10 @@ static void pinta(void){
   if(J.on&&J.y>Y0-J.h){ short x=J.x&~1,y=J.y; u8 bl=J.bl||(J.muere&2);
     if(!J.fin) pon(R_J,&sJefe,x,y,bl);
     else if(M.on){ x=Mx; y=My;
-      for(i=0;i<2;i++){ short tx=x+(i?86:10); if((i?J.de:J.iz)>0) pon(R_P+i,&sParte[0],tx,y+28,J.fase==1&&bl);
+      if(!J.sep||J.sep>SEP1) for(i=0;i<2;i++){ short tx=x+(i?86:10); if((i?J.de:J.iz)>0) pon(R_P+i,&sParte[0],tx,y+28,J.fase==1&&bl);
         else if((reloj2&2)&&y>=Y0-28){ r=&act[R_P+i]; r->on=1; r->c=(tx+5)>>2; r->y=y-Y0+28; r->pal=1; r->alto=4; relleno(EN(r->c,r->y),1,4,(reloj2&4)?0x00AA00AAL:0xAAAAAAAAL); } }
-      pon(R_P+2,&sParte[J.fase==1?1:(reloj2&4)?2:3],x+48,y+26,J.fase>1&&bl);
+      if(J.sep&&J.sep<=SEP1) pon(R_P+2,&sShogun,Sx&~1,Sy,0);
+      else pon(R_P+2,&sParte[J.fase==1?1:(reloj2&4)?2:3],x+48,y+26,J.fase>1&&bl);
       if(J.rayo){ short yy=y+46-Y0; r=&act[R_RAYO]; r->on=1; r->y=yy; r->alto=ALTO-yy;
         if(J.rayo<26){ r->c=J.rx>>2; r->pal=4; rayo(EN(r->c,yy),r->alto); }
         else { r->c=(J.rx+8)>>2; r->pal=1; if(reloj2&1) for(;yy<ALTO-1;yy+=4) *(u16*)EN(r->c,yy)|=TC[0][ROJO]; } } } }
@@ -486,7 +520,7 @@ static void entra(u8 n){
   relleno(BUF,64,ALTO,0); tablero(); muroY=0; muros(0);
   c[6]='1'+n; mensaje(76,64); grande(80,n==FINAL?"FINAL":c,6,AMARILLO,ROJO); centro(124,NIV[n].nombre,CIAN);
   calla(); S_WARP; suena();
-  bolsa=bolsaFija; empaqueta(&sAstro[0],&R_ASTRO[NIV[n].astro],0,4,1); empaqueta(&sAstro[1],&R_ASTRO[(n&1)?5:6],0,4,1);
+  bolsa=bolsaFija; if(n!=FINAL){ empaqueta(&sAstro[0],&R_ASTRO[NIV[n].astro],0,4,1); empaqueta(&sAstro[1],&R_ASTRO[(n&1)?5:6],0,4,1); }
   { u8 usa=n==FINAL?32:0; if(n<FINAL) for(i=0;i<8;i++) usa|=1<<NIV[n].ola[i].tipo;
     for(t=0;t<6;t++) if(usa&(1<<t)) for(i=0;i<2;i++) empaqueta(&sEne[t][i],&R_ENE[t*2+i],NIV[n].mapa,1,0); }
   bolsaNivel=bolsa; vistejefe();
@@ -513,7 +547,7 @@ static void teclas(void){
 static void robot(void){
   short cx=nave.x+8,tx=-1,dx=0,mejor=9999,d; u8 i;
   for(i=0;i<8;i++) if(ene[i].on&&ene[i].t>0&&ene[i].y>28&&ene[i].y<nave.y-10){ d=ab(ene[i].x+8-cx)-ene[i].y/5; if(d<mejor){ mejor=d; tx=ene[i].x+8; } }
-  if(J.on&&!J.muere) tx=J.fin?(J.fase>1?J.x+56:J.iz>0?J.x+18:J.x+94):J.x+20;
+  if(J.on&&!J.muere&&!J.sep) tx=J.esc?J.x+24:J.fin?(J.fase>1?J.x+56:J.iz>0?J.x+18:J.x+94):J.x+20;
   if(tx>=0&&ab(tx-cx)>4) dx=sg(tx-cx);
   for(i=0;i<8;i++) if(balas[i].on&&balas[i].vy>0){ short x=(balas[i].x>>4)+1,y=balas[i].y>>4,t=((nave.y+8-y)<<4)/balas[i].vy; if(t>0&&t<14){ x+=(balas[i].vx*t)>>4; if(ab(x-cx)<10) dx=x>cx?-1:1; } }
   for(i=0;i<8;i++) if(ene[i].on&&ene[i].t>0&&ene[i].y>nave.y-45&&ene[i].y<nave.y+14&&ab(ene[i].x+8-cx)<18) dx=ene[i].x+8>cx?-1:1;
@@ -548,7 +582,7 @@ int main(u16 d1){
     else if(estado==LIMPIO){
       reloj++; for(i=0;i<8;i++) ene[i].on=balas[i].on=0; for(i=0;i<5;i++) if(tiros[i].on&&(tiros[i].y-=9)<Y0) tiros[i].on=0;
       if(!nave.viva){ nave.viva=1; nave.x=120; nave.y=206; nave.bl=0; } if(vidas<=0) vidas=1;
-      if(reloj==20){ mensaje(94,30); grande(100,nivel==FINAL?"NODRIZA CAIDA":"NIVEL SUPERADO",3,VERDE,AZUL); }
+      if(reloj==20){ mensaje(94,30); grande(100,nivel==FINAL?"SHOGUN CAIDO":"NIVEL SUPERADO",3,VERDE,AZUL); }
       if(reloj==40){ warp=1; S_WARP; }
       if(reloj>50){ nave.pose=-3; nave.emp=-1; nave.y-=(reloj-50)>>1; if(nave.y<Y0-40) nave.y=Y0-40; }
       if(reloj>88){
@@ -556,7 +590,7 @@ int main(u16 d1){
         if(nivel<FINAL){ entra(nivel); continue; }
 #endif
         if(nivel<FINAL){ entra(nivel+1); continue; }
-        { char t[16]="PUNTOS "; estado=VICTORIA; reloj=0; mensaje(64,124); grande(70,"VICTORIA",6,AMARILLO,ROJO); centro(116,"LA NODRIZA HA CAIDO",CIAN); cifras(t+7,puntos,6); centro(140,t,BLANCO); centro(168,"ENTER: MENU",VERDE);
+        { char t[16]="PUNTOS "; estado=VICTORIA; reloj=0; mensaje(64,124); grande(70,"VICTORIA",6,AMARILLO,ROJO); centro(116,"EL SHOGUN HA CAIDO",CIAN); cifras(t+7,puntos,6); centro(140,t,BLANCO); centro(168,"ENTER: MENU",VERDE);
           nave.x=120; nave.y=200; nave.pose=0; nave.emp=0; S_VIDA; } } }
     else { for(i=0;i<8;i++) if(ene[i].on&&estado==FIN) mueveEnemigo(&ene[i]);
       for(i=0;i<8;i++) balas[i].on=0; for(i=0;i<5;i++) tiros[i].on=0;

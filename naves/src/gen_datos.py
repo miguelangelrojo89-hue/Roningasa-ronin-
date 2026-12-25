@@ -13,7 +13,7 @@ def tabla(n, l): o.append("static const Raw %s[]={%s};" % (n, ",".join(l)))
 tabla("R_NAVE", [bruto("nave%d" % i, S["nave%d" % i]) for i in range(3)])
 tabla("R_FUEGO", [bruto("fuego%d" % i, [r[4:12] for r in S["fuego%d" % i]]) for i in range(3)])
 tabla("R_ENE", [bruto("e%d%s" % (i, k), S["e%d%s" % (i, k)]) for i in range(6) for k in "ab"])
-tabla("R_JEFE", [bruto("j%d" % i, S["j%d" % i]) for i in range(6)] + [bruto("nodriza", S["nodriza"])])
+tabla("R_JEFE", [bruto("j%d" % i, S["j%d" % i]) for i in range(6)] + [bruto(k, S[k]) for k in ("casco", "shogun")])
 tabla("R_PARTE", [bruto(k, S[k]) for k in ("torreta", "nucleo0", "nucleo1", "nucleo2")])
 tabla("R_ASTRO", [bruto(k, S[k]) for k in ("p0", "p1", "p2", "p3", "p4", "nube", "nubeM")])
 bala = lambda c: [r.replace("c", c) for r in [".ccc.", "ccWcc", "cWWWc", "ccWcc", ".ccc."]]
