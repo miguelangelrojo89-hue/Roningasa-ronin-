@@ -51,3 +51,13 @@ No quites `-mstrict-align -fno-store-merging` de `build.py`: sin ellas GCC puede
 ## Velocidad
 
 Objetivo: 25 fotogramas por segundo. Medido en sQLux (68008 a 7,5 MHz, con contención de pantalla y 640 KB), incluida la carga de niveles: 22,5 a 24 en los niveles 1 a 6 y unos 20 con la nodriza. No está probado en una máquina real.
+
+## Versión para QL de 128 K (microdrive)
+
+`ql128/` lleva la versión para un QL sin ampliar: `boot`, `naves_pre_scr`, `naves_bin` y `musica_bin` (76 KB, caben en un cartucho).
+Se genera con `python3 src/empaqueta128.py` desde el mismo `naves.c` (opción `-DQ128`) y se prueba con `src/prueba128.py`.
+
+- Todo se carga una vez al arrancar; el menú va dentro del juego y durante la partida no se lee el microdrive.
+- Los dibujos van comprimidos (`datos128.h`) y se preparan al entrar en cada nivel.
+- La memoria del QL original es más lenta: el juego mantiene su velocidad y, si hace falta, pinta menos fotogramas.
+- Diferencias: menos estrellas y partículas, y en la nodriza las naves pequeñas se mueven de 2 en 2 puntos.

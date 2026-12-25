@@ -9,7 +9,7 @@ def run(*c):
     r = subprocess.run(c, capture_output=True, text=True)
     if r.stderr.strip(): print(r.stderr)
     if r.returncode: sys.exit(1)
-subprocess.run([sys.executable, os.path.join(AQ, "gen_datos.py")], check=True)
+subprocess.run([sys.executable, os.path.join(AQ, "gen_datos.py"), *(["128"] if "-DQ128" in arg else [])], check=True)
 with tempfile.TemporaryDirectory() as T:
     run(P + "gcc", *FL, *arg, "-c", AQ + "/naves.c", "-o", T + "/n.o")
     for f in ("start", "rutinas"): run(P + "gcc", "-m68000", "-c", "%s/%s.S" % (AQ, f), "-o", "%s/%s.o" % (T, f))
