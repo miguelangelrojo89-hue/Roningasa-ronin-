@@ -48,6 +48,7 @@ static void enlaza(u8 si){
 /* La memoria del QL sin ampliar es mas lenta (la comparte con la pantalla). El juego avanza siempre 25 pasos por segundo;
    si el dibujo se retrasa se dan dos o tres pasos seguidos y se pinta una sola vez: menos suave, pero nunca mas lento. */
 #define NEST 17
+#define DOSASTROS(n) ((n)<2)
 #define NPART 18
 static u16 ult; static u8 pasos,cuadro,rep;               /* rep: este paso es de los que no se pintan ni leen teclas */
 static __attribute__((noinline)) void sincro(void){
@@ -57,6 +58,7 @@ static __attribute__((noinline)) void sincro(void){
 }
 #else
 #define NEST 34
+#define DOSASTROS(n) 1
 #define NPART 40
 #define cuadro reloj2
 static u16 ult;
@@ -560,7 +562,7 @@ static void quitaAstro(void){ if(A.on){ A.on=0; A.cambia=2; } }
 static void mueveAstro(void){
   if(A.cambia||nivel==FINAL) return;                              /* con la nodriza no hay astros: es opaca */
   if(A.on){ if(warp){ quitaAstro(); astroT=60; return; } if(reloj2&1){ A.ya=A.y; A.y++; A.cambia=1; if(A.y>=ALTO){ A.on=0; A.cambia=2; astroT=150+(rnd()&127); } } }
-  else if(!warp&&--astroT<=0){ Spr*s=&sAstro[(rnd()&3)?0:1]; A.on=1; A.pal=s->pal; A.alto=s->alto; A.d=s->d[0]; A.y=A.ya=-(short)s->alto; A.c=5+rnd()%(55-s->pal); }
+  else if(!warp&&--astroT<=0){ Spr*s=&sAstro[(rnd()&3)||!DOSASTROS(nivel)?0:1]; A.on=1; A.pal=s->pal; A.alto=s->alto; A.d=s->d[0]; A.y=A.ya=-(short)s->alto; A.c=5+rnd()%(55-s->pal); }
 }
 static void pintaAstro(void){                                     /* astro entero: solo en los fotogramas en que baja */
   Rec r; short y=A.y,z=A.y+A.alto,s=0;
@@ -639,7 +641,11 @@ static void entra(u8 n){
   relleno(BUF,64,ALTO,0); tablero(); muroY=0; muros(0);
   if(!enMenu){ c[6]='1'+n; mensaje(76,64); grande(80,n==FINAL?"FINAL":c,6,AMARILLO,ROJO); centro(124,NIV[n].nombre,CIAN);
   calla(); S_WARP; suena(); }
-  bolsa=bolsaFija; if(n!=FINAL){ empaqueta(&sAstro[0],&R_ASTRO[NIV[n].astro],0,4,1); empaqueta(&sAstro[1],&R_ASTRO[(n&1)?5:6],0,4,1); }
+  bolsa=bolsaFija; if(n!=FINAL){ empaqueta(&sAstro[0],&R_ASTRO[NIV[n].astro],0,4,1);
+#ifdef Q128
+    if(DOSASTROS(n))                      /* desde el nivel 3 no caben dos astros con el jefe: vease memoria128.py */
+#endif
+    empaqueta(&sAstro[1],&R_ASTRO[(n&1)?5:6],0,4,1); }
   { u8 usa=n==FINAL?63:0;
 #ifdef Q128
     if(n==FINAL){ usa=0; bolsaRan=bolsa; bolsa+=2880; ran[0]=ran[1]=ran[2]=255; }

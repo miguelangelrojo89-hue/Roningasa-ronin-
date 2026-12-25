@@ -1,7 +1,7 @@
 """Prepara ../ql128: version para un QL original de 128 K con microdrive. Todo se carga una vez; jugando no se lee nada."""
 import os, shutil, subprocess, sys
 AQ = os.path.dirname(os.path.abspath(__file__)); QL = os.path.join(AQ, "../ql128"); os.makedirs(QL, exist_ok=True)
-MEM = 82600                                     # el maximo es de 82 350 bytes (nivel 3); un QL de 128 K admite unos 86 000
+MEM = 82600                                     # el maximo lo comprueba memoria128.py; un QL de 128 K admite unos 86 000
 subprocess.run([sys.executable, AQ + "/build.py", QL + "/naves_bin", "-DQ128"], check=True)
 for f in ("naves_pre_scr", "musica_bin"): shutil.copy(os.path.join(AQ, "../ql", f), QL)
 B = """10 REMark ALAS DE RONIN - QL 128 K
@@ -20,3 +20,4 @@ B = """10 REMark ALAS DE RONIN - QL 128 K
 """ % MEM
 open(QL + "/boot", "w", newline="\n").write(B)
 print({f: os.path.getsize(os.path.join(QL, f)) for f in sorted(os.listdir(QL))}, "total", sum(os.path.getsize(os.path.join(QL, f)) for f in os.listdir(QL)))
+subprocess.run([sys.executable, os.path.join(AQ, "memoria128.py"), str(MEM)], check=True)

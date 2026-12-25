@@ -65,6 +65,8 @@ Se genera con `python3 src/empaqueta128.py` desde el mismo `naves.c` (opción `-
 - Los dibujos van comprimidos (`datos128.h`) y se preparan al entrar en cada nivel.
 - La memoria del QL original es más lenta: el juego mantiene su velocidad y, si hace falta, pinta menos fotogramas.
 - Las órdenes al 8049 acaban con el código de respuesta correcto: si BEEP pide respuesta, un QL real lee teclas fantasma.
+- `memoria128.py` (lo llama `empaqueta128.py`) recorre los niveles del juego real y falla si no cabe en lo que reserva el `boot`. Lo último que se carga es el jefe: si falta sitio, sale cortado.
+- Desde el nivel 3 solo hay un tipo de astro por nivel, para que quepa el jefe.
 - Diferencias: la mitad de estrellas y partículas, oleadas de cuatro naves como mucho, y en la nodriza las naves pequeñas se mueven de 2 en 2 puntos.
 
 ## Música de la presentación
