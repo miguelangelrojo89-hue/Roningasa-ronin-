@@ -61,3 +61,8 @@ Se genera con `python3 src/empaqueta128.py` desde el mismo `naves.c` (opción `-
 - Los dibujos van comprimidos (`datos128.h`) y se preparan al entrar en cada nivel.
 - La memoria del QL original es más lenta: el juego mantiene su velocidad y, si hace falta, pinta menos fotogramas.
 - Diferencias: menos estrellas y partículas, y en la nodriza las naves pequeñas se mueven de 2 en 2 puntos.
+
+## Música de la presentación
+
+`musica/gen.py` compone seis temas y los pasa a WAV simulando el chip AY; suena el 1, **Órbita**.
+`musica/haz.py` lo ensambla con el reproductor `toca.S` y `musica/prueba.py` comprueba que el chip recibe lo mismo que el WAV.

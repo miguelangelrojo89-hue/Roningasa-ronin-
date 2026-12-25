@@ -129,10 +129,10 @@
 2330   portada
 2340 END DEFine
 3000 DEFine PROCedure musica
-3010   REMark reproductor del Ronin: escribe en el AY de la QSound a 50 Hz
+3010   REMark Orbita (musica/): escribe en el AY de la QSound a 50 Hz
 3020   IF mus=0 THEN mus=RESPR(2048):LBYTES dev$&"musica_bin",mus
 3030   CALL mus
-3040   IF PEEK_L(mus+748)=0 THEN PAUSE 500:RETurn
+3040   IF PEEK_L(mus+8)=0 THEN PAUSE 500:RETurn
 3050   REPeat espera_m
 3060     k$=INKEY$(#1,10)
 3070     IF k$<>"" THEN EXIT espera_m

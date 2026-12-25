@@ -11,7 +11,7 @@ B = """10 REMark ALAS DE RONIN - QL 128 K
 50 LBYTES mdv1_naves_bin,cod
 60 LBYTES mdv1_musica_bin,mus
 70 CALL mus
-80 IF PEEK_L(mus+748)=0:PAUSE 500:ELSE PAUSE -1
+80 IF PEEK_L(mus+8)=0:PAUSE 500:ELSE PAUSE -1
 90 CALL mus+4
 100 CALL cod
 110 REPeat v:IF INKEY$(#0)="":EXIT v
