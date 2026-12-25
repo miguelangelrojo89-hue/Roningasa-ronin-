@@ -69,14 +69,32 @@ static __attribute__((noinline)) void sincro(void){                    /* espera
 #endif
 /* Sonido: SON_PASO (datos.h) lleva los efectos numerados como en sonidos/sonidos_bas. Un solo canal: manda la prioridad. */
 static const u8*snd; static u8 snd_pasos,snd_t,snd_pri;
-static void son(u8 n,u8 pri){ if(pri>=snd_pri){ snd=SON_PASO[SON_INI[n]]; snd_pasos=SON_INI[n+1]-SON_INI[n]; snd_t=0; snd_pri=pri; } }
-static void suena(void){                                         /* una vez por fotograma */
-  u8 i; if(!snd_pri) return;
-  if(snd_t&&--snd_t) return;
-  if(!snd_pasos){ snd_pri=0; return; }
-  for(i=0;i<8;i++) ipc_snd[6+i]=snd[i]; snd_t=snd[8]; snd+=9; snd_pasos--; ipc(ipc_snd);
+/* El disparo (efecto 5) va aparte. Suena siempre salvo con avisos (prioridad 4 o mas); si hay una explosion suena solo su
+   comienzo (4 tics) y la explosion se vuelve a mandar con lo que le queda. Balas y tocados, solo con el canal libre. */
+static u8 ti_t,ti_pide,exp_k,exp_vuelve; static u16 ti_tic; static const u8*exp_p;
+static void son(u8 n,u8 pri){
+  if(pri==1){ if(snd_pri<4) ti_pide=1; return; }
+  if(pri==2&&(snd_pri||ti_t||ti_pide)) return;
+  if(pri>=snd_pri){ snd=SON_PASO[SON_INI[n]]; snd_pasos=SON_INI[n+1]-SON_INI[n]; snd_t=0; snd_pri=pri; exp_p=0; exp_vuelve=0; if(pri>3) ti_pide=ti_t=0; }
 }
-static void calla(void){ snd_pri=snd_pasos=snd_t=0; }
+static void beep(const u8*p){ u8 i; for(i=0;i<8;i++) ipc_snd[6+i]=p[i]; }
+static void suena(void){                                         /* una vez por fotograma */
+  if(ti_t) ti_t--;
+  if(exp_p&&exp_k<30) exp_k++;
+  if(ti_pide){ ti_pide=0; ti_t=3; ti_tic=tics; beep(SON_PASO[SON_INI[5]]); ipc(ipc_snd); if(exp_p) exp_vuelve=1; if(snd_pri==2) snd_pri=0; }
+  if(ti_t&&(u16)(tics-ti_tic)<4&&snd_pri<4) return;             /* 80 ms de laser asegurados */
+  if(snd_pri&&!(snd_t&&--snd_t)){
+    if(!snd_pasos) snd_pri=0;
+    else { beep(snd); exp_p=snd_pri==3?snd:0; exp_k=0; exp_vuelve=0; snd_t=snd[8]; snd+=9; snd_pasos--; ipc(ipc_snd); return; }
+  }
+  if(exp_vuelve){ const volatile u8*e=exp_p; u16 gx,t; u8 g; short q; exp_vuelve=0;   /* volatile: sin el, gcc junta dos bytes en una palabra impar y el 68000 se cuelga */
+    q=e[5]; q=(q<<8|e[4])-917*exp_k;                              /* 917 unidades de 43,6 us = 40 ms */
+    if(q>500){ gx=e[3]; gx=gx<<8|e[2]; g=e[6]>>4;
+      beep(exp_p); ipc_snd[10]=q; ipc_snd[11]=q>>8;
+      if(g<8){ t=e[0]+(u16)((u16)(917*exp_k)/gx)*g; if(t<e[1]) ipc_snd[6]=t; }     /* sigue desde el tono en que iba */
+      ipc(ipc_snd); } else exp_p=0; }
+}
+static void calla(void){ snd_pri=snd_pasos=snd_t=ti_t=ti_pide=exp_vuelve=0; exp_p=0; }
 #define S_TIRO son(5,1)
 #define S_BALA son(nivel<3?3:1,2)                                /* disparan los enemigos */
 #define S_TOCA son(17,2)                                         /* tocado, pero aguanta */

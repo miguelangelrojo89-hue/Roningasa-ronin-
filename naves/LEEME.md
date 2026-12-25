@@ -48,6 +48,10 @@ No quites `-mstrict-align -fno-store-merging` de `build.py`: sin ellas GCC puede
 
 `sonidos/sonidos_bas` es un programa aparte, en SuperBASIC: `LRUN flp1_sonidos_bas`. Tiene 10 disparos (impares) y 10 destrucciones (pares). Los valores están en `sonidos/gen.py`, que genera el listado.
 
+## Reparto del canal de sonido
+
+El QL solo tiene un canal. El láser suena siempre, salvo con los avisos (alarma, rayo, vida, fases). Durante una explosión se le aseguran 80 ms y luego la explosión se vuelve a mandar con la duración que le queda. Las balas enemigas y los impactos solo suenan con el canal libre. Todo está en `son()` y `suena()` de `naves.c`.
+
 ## Velocidad
 
 Objetivo: 25 fotogramas por segundo. Medido en sQLux (68008 a 7,5 MHz, con contención de pantalla y 640 KB), incluida la carga de niveles: 22,5 a 24 en los niveles 1 a 6 y unos 20 con la nodriza. No está probado en una máquina real.
