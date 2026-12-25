@@ -8,7 +8,7 @@
 170 cual=1:opc=1:dific=1:fin=0:mus=0:rec=0
 180 MODE 8
 190 REMark la memoria se reserva una sola vez: codigo + bufer + sprites
-200 cod=RESPR(96000)
+200 cod=RESPR(108000)
 210 LBYTES dev$&"naves_pre_scr",131072
 220 musica
 230 vaciar:portada
@@ -91,8 +91,8 @@
 1910   ventana
 1920   INK #1,6:AT #1,0,11:PRINT #1,"ALAS DE RONIN"
 1930   INK #1,7
-1940   AT #1,2,1:PRINT #1,"Cruza seis murallas de ladrillo"
-1950   AT #1,3,1:PRINT #1,"volando hacia la nave nodriza."
+1940   AT #1,2,1:PRINT #1,"Cruza las seis murallas espaciales"
+1950   AT #1,3,1:PRINT #1,"volando hacia la gran nave nodriza"
 1960   INK #1,5
 1970   AT #1,5,1:PRINT #1,"* Cada nivel lo cierra una nave"
 1980   AT #1,6,1:PRINT #1,"  grande. Su vida se ve abajo."

@@ -7,7 +7,7 @@ Shooter de naves de scroll vertical para el **Sinclair QL**: seis niveles, una n
 
 ## Jugar en un QL
 
-Hace falta **memoria ampliada**: el juego reserva 96 000 bytes. En las pruebas emuladas no arrancó con 128 KB y sí con 384 KB y 640 KB.
+Hace falta **memoria ampliada**: el juego reserva 108 000 bytes. En las pruebas emuladas no arrancó con 128 KB y sí con 384 KB y 640 KB.
 
 1. Copia todo lo que hay en `ql/` a un disquete o a un disco duro.
 2. Desde disquete arranca solo con `boot`. Desde disco duro: `LRUN win1_boot_naves`.
