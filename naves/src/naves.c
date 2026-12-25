@@ -32,7 +32,7 @@ extern u32 gancho[2]; extern volatile u16 tics; extern u8 __image_end[]; extern 
 #define REPON "\n\tmovem.l (%%sp)+,%%d4-%%d7/%%a4-%%a6"
 #define REGS "d0","d1","d2","d3","a0","a1","a2","a3","memory","cc"
 static u8 ipc_cmd[8] __attribute__((aligned(2)))={9,1,0,0,0,0,1,2};      /* KEYROW */
-static u8 ipc_snd[16] __attribute__((aligned(2)))={10,8,0,0,0xAA,0xAA};  /* BEEP */
+static u8 ipc_snd[16] __attribute__((aligned(2)))={10,8,0,0,0xAA,0xAA,0,0,0,0,0,0,0,0,1};  /* BEEP. El 1 final = sin respuesta: con 0 la ROM pide 4 bits que el 8049 no manda y se descoloca la siguiente lectura del teclado */
 static void ipc(void*c){ asm volatile("move.l %0,%%a3\n\t" GUARDA "moveq #0x11,%%d0\n\ttrap #1" REPON::"a"(c):REGS); }
 static u8 keyrow(u8 fila){
   u32 r; ipc_cmd[6]=fila;
@@ -47,9 +47,9 @@ static void enlaza(u8 si){
 #ifdef Q128
 /* La memoria del QL sin ampliar es mas lenta (la comparte con la pantalla). El juego avanza siempre 25 pasos por segundo;
    si el dibujo se retrasa se dan dos o tres pasos seguidos y se pinta una sola vez: menos suave, pero nunca mas lento. */
-#define NEST 22
-#define NPART 26
-static u16 ult; static u8 pasos,cuadro;
+#define NEST 17
+#define NPART 18
+static u16 ult; static u8 pasos,cuadro,rep;               /* rep: este paso es de los que no se pintan ni leen teclas */
 static __attribute__((noinline)) void sincro(void){
   u16 d=tics-ult; estad[2]++; if(d>estad[4]) estad[4]=d; if(d>=4) estad[3]++;
   while((u16)(tics-ult)<2) suelta();
@@ -109,6 +109,15 @@ static const Nivel NIV[7]={
 static const u8 T_VIDA[6]={1,1,2,1,4,1}; static const u16 T_PTS[6]={100,120,200,150,400,180};
 static const u8 TIRO[3][7]={{1,1,3,9,10,18,12},{4,6,8,16,14,24,16},{9,12,15,24,22,34,24}};
 static const u8 D_BALA[3]={40,48,60},D_ESP[3]={14,6,0},D_VIDAS[3]={5,3,3};
+#ifdef Q128
+#define OLAN (o->n>4?4:o->n)                  /* como mucho cuatro naves por oleada */
+#define ESCOLTA 0
+#define NBALA (nivel==FINAL?6:8)                 /* balas enemigas a la vez */
+#else
+#define OLAN o->n
+#define ESCOLTA 2
+#define NBALA 8
+#endif
 static const u8 SEP[8]={9,0,9,8,0,8,14,9};
 
 /* ---------- estado ---------- */
@@ -197,12 +206,15 @@ static void trozo(const Rec*r,short tc,short ty,short tp,short ta,const u16*d){ 
   if(b>tc+tp) b=tc+tp; if(z>ty+ta) z=ty+ta;
   if(a<b&&y<z) rect(EN(a,y),d+(u16)(y-ty)*tp+(a-tc),b-a,z-y,(tp-(b-a))<<1);
 }
-static void jefeEn(const Rec*r){ if(M.on) trozo(r,Mx>>2,My-Y0,sJefe.pal,sJefe.alto,sJefe.d[Mx&3]); }
+static void jefeEn(const Rec*r){ if(M.on&&r->y<My-Y0+48) trozo(r,Mx>>2,My-Y0,sJefe.pal,sJefe.alto,sJefe.d[Mx&3]); }
 static void fondo(const Rec*r){                          /* repone negro, astro y nodriza */
   relleno(EN(r->c,r->y),r->pal,r->alto,0);
-  if(A.on) trozo(r,A.c,A.y,A.pal,A.alto,A.d);
+  if(A.on&&r->y<A.y+A.alto&&r->y+r->alto>A.y) trozo(r,A.c,A.y,A.pal,A.alto,A.d);
   jefeEn(r);
 }
+#ifdef Q128
+__attribute__((always_inline)) inline
+#endif
 static void copia2(short c,short y,short p,short z){ if(z>y){ u16 o=((u16)y<<7)+(c<<1); rect(SCR+((u32)Y0<<7)+o,BUF+o,p,z-y,128-(p<<1)); } }
 static void copia(short c,short y,short p,short h){      /* bufer -> pantalla, sin pisar muros ni mensaje */
   short z=y+h; if(c<5){ p-=5-c; c=5; } if(c+p>59) p=59-c; if(p<=0) return;
@@ -331,7 +343,7 @@ static void pintaPart(void){
 
 /* ---------- partida ---------- */
 static void suma(u16 n){ puntos+=n; if(puntos>=proxVida){ proxVida+=10000; if(vidas<9) vidas++; S_VIDA; } if(puntos>record) record=puntos; }
-static void bala(short x,short y,u8 a,u8 v){ Bala*b=balas; u8 i; for(i=0;i<8;i++,b++) if(!b->on){ b->on=1; b->x=x<<4; b->y=y<<4; b->vx=(cos_(a)*v)>>7; b->vy=(sen(a)*v)>>7; return; } }
+static void bala(short x,short y,u8 a,u8 v){ Bala*b=balas; u8 i; for(i=0;i<NBALA;i++,b++) if(!b->on){ b->on=1; b->x=x<<4; b->y=y<<4; b->vx=(cos_(a)*v)>>7; b->vy=(sen(a)*v)>>7; return; } }
 static void apunta(short x,short y,u8 recto,u8 extra){ bala(x,y,recto?64:angulo(nave.x+8-x,nave.y+8-y),D_BALA[dif]+nivel*2+extra); }
 static void abanico(short x,short y,u8 n,u8 paso,u8 a){ short i; for(i=0;i<n;i++) bala(x,y,a+(((i*2-n+1)*paso)>>1),D_BALA[dif]+nivel); }
 static void golpe(void){
@@ -341,7 +353,7 @@ static void golpe(void){
 }
 static u8 lanzaOla(const Ola*o){
   u8 i,k=0,libres=0; Ene*e; for(i=0;i<8;i++) libres+=!ene[i].on; if(libres<o->n) return 0;
-  for(i=0,e=ene;i<8&&k<o->n;i++,e++) if(!e->on){ e->on=1; e->tipo=o->tipo; e->pat=o->pat; e->k=k; e->n=o->n; e->x0=o->x; e->d=o->d; e->t=-(short)k*SEP[o->pat]; e->x=e->y=-40; e->v=T_VIDA[o->tipo]; e->bl=0; k++; }
+  for(i=0,e=ene;i<8&&k<OLAN;i++,e++) if(!e->on){ e->on=1; e->tipo=o->tipo; e->pat=o->pat; e->k=k; e->n=OLAN; e->x0=o->x; e->d=o->d; e->t=-(short)k*SEP[o->pat]; e->x=e->y=-40; e->v=T_VIDA[o->tipo]; e->bl=0; k++; }
   return 1;
 }
 static void mueveEnemigo(Ene*e){
@@ -398,7 +410,7 @@ static void prepara(u8 t){
 #endif
 /* De la nodriza salen parejas: por turno, todos los enemigos de los niveles anteriores */
 static void sueltaPareja(void){
-  u8 i,k=0; Ene*o; for(i=0;i<8;i++) k+=ene[i].on; if(k>2) return;
+  u8 i,k=0; Ene*o; for(i=0;i<8;i++) k+=ene[i].on; if(k>ESCOLTA) return;
 #ifdef Q128
   prepara(J.par);
 #endif
@@ -552,7 +564,11 @@ static void pinta(void){
     if(v.on){ q=v; if((d=M.c-v.c)>0) q.pal=d; else { q.c=M.c+M.pal; q.pal=-d; } if(d) fondo(&q);
       q=v; if((d=M.y-v.y)>0){ q.alto=d; fondo(&q); } q=v; if((d=v.y+v.alto-M.y-M.alto)>0){ q.y+=v.alto-d; q.alto=d; fondo(&q); } } }
   else if(M.on) ant[0].on=act[0].on=0;
-  if(phubo) for(i=0,p=part;i<NPART;i++,p++) if(p->np){ Rec q; q.c=(p->po&127)>>1; q.y=p->po>>7; q.pal=1; q.alto=p->np; fondo(&q); }
+  if(phubo) for(i=0,p=part;i<NPART;i++,p++) if(p->np){ Rec q; q.c=(p->po&127)>>1; q.y=p->po>>7; q.pal=1; q.alto=p->np;
+#ifdef Q128
+    if(!A.on&&(!M.on||q.y>=My-Y0+48)){ u16*w=(u16*)(BUF+p->po); w[0]=0; if(p->np>1) w[64]=0; continue; }
+#endif
+    fondo(&q); }
   if(A.cambia){ Rec q; pintaAstro(); q.c=A.c; q.pal=A.pal; q.y=A.ya<0?0:A.ya; q.alto=lim(A.ya+A.alto+1,0,ALTO)-q.y; if(M.on&&q.alto>0) jefeEn(&q); }
   /* 2. dibujar: estrellas, jefe, disparos, enemigos, nave, balas, particulas */
   pintaEst();
@@ -584,7 +600,7 @@ static void pinta(void){
     if(warp||fueWarp||hueco1){ for(i=0,s=est;i<NEST;i++,s++){ if(s->pn) copiaCol(s->po,s->pn); if(s->n) copiaCol(s->o,s->n); } fueWarp=warp; } else estcopia(est,BUF,SCR+((u32)Y0<<7),NEST);
     phubo=pvivas; if(hay) for(i=0,p=part;i<NPART;i++,p++){ if(vn[i]) copiaCol(vo[i],vn[i]); if(p->np) copiaCol(p->po,p->np); } }
 #ifdef Q128
-  if(warp||!M.on||(cuadro&1))                                    /* con la nodriza hay que ahorrar */
+  if(warp||(cuadro&1))                                           /* un pintado si y otro no: ahorra un 6 % */
 #endif
   muros(warp?5:2);
   if(marcoF){ marcoF--; if(marcoF==7) marco(ROJO); else if(marcoF==4) marco(AMARILLO); else if(!marcoF) marco(BLANCO); }
@@ -617,7 +633,7 @@ static void entra(u8 n){
   nave.x=120; nave.y=250; nave.pose=-3; nave.emp=-1; nave.cad=nave.bl=0; nave.inv=40; nave.viva=1; nave.muerta=0;
   warp=1; ult=tics;
 #ifdef Q128
-  pasos=1;
+  pasos=1; rep=0;
 #endif
 }
 static void partida(void){ puntos=0; vidas=D_VIDAS[dif]; proxVida=10000;
@@ -656,10 +672,12 @@ static u8 menu(void){                        /* 0-2 = dificultad, 3 = salir */
     "5DEJA PULSADO ESPACIO","5PARA NO PARAR DE DISPARAR","0","4PULSA ESPACIO",0};
   static const char*const AYU[]={"6CRUZA LAS SEIS MURALLAS","6ESPACIALES VOLANDO HACIA","6LA GRAN NAVE NODRIZA","0","5CADA NIVEL LO CIERRA UNA","5NAVE GRANDE. SU VIDA SE","5VE ABAJO.","0","5CADA 10000 PUNTOS GANAS","5UNA VIDA.","0",
     "7LA NODRIZA TIENE TRES","7FASES: DESTRUYE LAS DOS","7TORRETAS Y DISPARA AL","7NUCLEO. CUIDADO CON EL","7RAYO: AVISA CON UNA","7LINEA ROJA.",0};
-  u8 cual=0,op=0,pinta1=1,v=255,t; u8 i; short x=0;
+  u8 cual=0,op=0,pinta1=1,v=255,t,ta; u8 i; short x=0;
   enMenu=1; entra(0); enMenu=0; calla(); warp=0; nave.inv=0; nave.pose=0; nave.y=206; caja(8,240,172,12,NEGRO);
   for(;;){
-    teclas(); t=(ksu?1:0)|(kba?2:0)|((k1&(1|64))?4:0)|((k1&8)?8:0); i=t&~v; v=t;
+    for(i=0,ta=0;i<2;i++){ teclas(); t=(ksu?1:0)|(kba?2:0)|((k1&(1|64))?4:0)|((k1&8)?8:0); if(!i) ta=t; }
+    i=0; if(t==ta){ i=t&~v; v=t; }                          /* solo valen dos lecturas seguidas iguales */
+
     if(cual>1){ if(i){ cual=0; pinta1=1; } }
     else if(i&3){ op=(op+((i&1)?3:1))&3; pinta1=2; S_TIRO; }
     else if(i&8&&cual){ cual=0; op=0; pinta1=1; }
@@ -669,7 +687,7 @@ static u8 menu(void){                        /* 0-2 = dificultad, 3 = salir */
       if(cual<2) for(i=0;i<4;i++){ centro(98+i*18,OP[cual][i],i==op?AMARILLO:CIAN); caja(60,101+i*18,14,4,i==op?ROJO:NEGRO); caja(182,101+i*18,14,4,i==op?ROJO:NEGRO); }
       pinta1=0;
     }
-    reloj2++; mueveAstro(); x+=2; nave.x=120+((sen(x)*70)>>7); nave.emp=-1; pinta();
+    reloj2++; mueveAstro(); x+=pasos<<1; nave.x=120+((sen(x)*70)>>7); nave.emp=-1; pinta();
   }
 }
 #endif
@@ -694,14 +712,20 @@ otra:
   for(;;){
     estad[5]=((u32)bolsa-(u32)BUF)>>4;
 #ifdef Q128
-    if(pasos>1){ pasos--; kp=k1; suena(); } else
-#endif
+    if(rep){ kp=k1; if(esc) esc++; suena(); }
+    else { teclas(); if(k1&8){ if(++esc>=11) break; } else esc=0; }    /* ESC mantenido 0,4 s: volver al menu */
+#else
     teclas();
     if(k1&8){ if(++esc>=5) break; } else esc=0;           /* ESC mantenido: volver al menu */
+#endif
 #ifdef AUTO
     robot();
 #endif
+#ifdef Q128
+    sigue=(k1&1)&&!(kp&1)&&reloj>40;                      /* solo ENTER: con ESPACIO se salia sin querer, de tanto disparar */
+#else
     sigue=((k1&(1|64))&&!(kp&(1|64)));
+#endif
     reloj2++; mueveAstro(); if(warp&&++warp>46) warp=0;
     if(estado==INTRO){ reloj++; nave.y=250-reloj; if(nave.y<200) nave.y=200; if(!warp){ estado=JUEGO; reloj=0; nave.emp=0; mensaje(0,0); } }
     else if(estado==JUEGO){ tickJuego(); if(estado==FIN){ char t[16]="PUNTOS "; mensaje(84,86); grande(90,"FIN DE PARTIDA",3,ROJO,MAGENTA); cifras(t+7,puntos,6); centro(124,t,BLANCO); centro(150,"ENTER REINICIA",VERDE); S_FASE; } }
@@ -723,7 +747,8 @@ otra:
       if(estado==VICTORIA&&reloj%14==1){ explota(40+rnd()%170,Y0+4+rnd()%30,13,2); S_PUM; }
       if(++reloj>25&&sigue){ if(estado==VICTORIA) break; partida(); continue; } }
 #ifdef Q128
-    if(pasos>1) continue;
+    if(pasos>1){ pasos--; rep=1; continue; }
+    rep=0;
 #endif
     pinta();
   }

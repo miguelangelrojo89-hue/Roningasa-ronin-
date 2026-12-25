@@ -60,7 +60,8 @@ Se genera con `python3 src/empaqueta128.py` desde el mismo `naves.c` (opción `-
 - Todo se carga una vez al arrancar; el menú va dentro del juego y durante la partida no se lee el microdrive.
 - Los dibujos van comprimidos (`datos128.h`) y se preparan al entrar en cada nivel.
 - La memoria del QL original es más lenta: el juego mantiene su velocidad y, si hace falta, pinta menos fotogramas.
-- Diferencias: menos estrellas y partículas, y en la nodriza las naves pequeñas se mueven de 2 en 2 puntos.
+- Las órdenes al 8049 acaban con el código de respuesta correcto: si BEEP pide respuesta, un QL real lee teclas fantasma.
+- Diferencias: la mitad de estrellas y partículas, oleadas de cuatro naves como mucho, y en la nodriza las naves pequeñas se mueven de 2 en 2 puntos.
 
 ## Música de la presentación
 
