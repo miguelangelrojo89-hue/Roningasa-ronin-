@@ -94,6 +94,10 @@ Los scripts usan las fuentes DejaVu y Noto CJK, que vienen en la mayoría de los
 
 Las pantallas `_scr` son un volcado tal cual de los 32768 bytes de la memoria de vídeo del QL, en MODE 8 (256×256, 8 colores). Se cargan con `LBYTES fichero,131072`.
 
+## Manual
+
+[`manual/el_roningasa_ronin_manual.pdf`](manual/el_roningasa_ronin_manual.pdf) (A5, 12 páginas). Se genera con `python3 manual/manual.py`, que usa Chromium.
+
 ## Alas de Ronin
 
 En [`naves/`](naves/LEEME.md) hay otro juego para el QL: un shooter de naves que reutiliza las letras, los ladrillos y la música del Ronin.
