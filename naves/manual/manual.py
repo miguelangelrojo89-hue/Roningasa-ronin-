@@ -29,7 +29,7 @@ pag(cab("LA HISTORIA") + '<div class="mirada">' + img("mirada") + '</div>' + """
 <p class="entra">Un samurái sin señor es un ronin. Un piloto sin planeta, también.</p>
 <p>Hubo un tiempo en que las Alas protegían las rutas entre las estrellas. Eran pilotos de honor al servicio de un solo hombre: el Shogun. Hasta que el Shogun decidió que ya no quería proteger las estrellas, sino poseerlas.</p>
 <p>En una sola noche mandó derribar a los suyos. Cayeron todos menos uno, que estaba reparando su nave en una luna sin nombre. Cuando volvió a encender la radio, nadie contestó.</p>
-<p>Desde entonces no tiene escuadrón, ni bandera, ni casa. Solo le quedan la <b>Tsubame</b>, una nave pequeña y rápida, y su láser triple.</p>
+<p>Desde entonces no tiene escuadrón, ni bandera, ni casa. Solo le quedan la <b>Tsubame</b>, una nave pequeña y rápida, y su láser doble.</p>
 <p>El Shogun se esconde en la <b>Oni-Jima</b>, la gran nave nodriza, detrás de seis murallas espaciales. Cada muralla tiene su flota y su guardián, y ninguna se ha cruzado jamás.</p>
 <p>El último ronin baja la visera, enciende los motores y pone rumbo a la primera.</p>
 <p class="grito">Cruza las seis murallas. Encuentra la nave nodriza. Acaba con el Shogun.</p>""", "texto")
@@ -108,7 +108,7 @@ pag(cab("HECHO CON CLAUDE CODE") + """
 <ol class="cam"><li><b>Prototipo.</b> Primero, una versión para el navegador, para probar la idea.</li>
 <li><b>Paso al QL.</b> El juego se reescribió en C, unas 800 líneas, con 300 más en ensamblador del 68000 para lo que debe ir rápido.</li>
 <li><b>Dibujos.</b> Naves y jefes son puntos generados por un programa en Python. La presentación nació como escena 3D y se redujo a los ocho colores del QL.</li>
-<li><b>Sonido.</b> Se prepararon varios disparos y seis músicas, y el autor eligió de oído: el láser triple y <i>Órbita</i>.</li>
+<li><b>Sonido.</b> Se prepararon varios disparos y seis músicas, y el autor eligió de oído: el láser doble y <i>Órbita</i>.</li>
 <li><b>Que quepa en 128 K.</b> Dibujos comprimidos, menos copias en memoria y menos naves a la vez.</li>
 <li><b>Pruebas.</b> Un piloto automático jugó una y otra vez en el emulador sQLux. Lo que el emulador no enseñaba lo encontró el autor jugando: teclas fantasma, jefes cortados o falta de memoria.</li></ol>
 <p>Alas de Ronin hereda las letras y los ladrillos de <i>El Roningasa Ronin</i>, el juego anterior del mismo autor para el QL.</p>
