@@ -21,7 +21,9 @@ def cuadro(u, a, s, d):
         else: u.mem_write(nm["estado"], b"\2"); u.mem_write(nm["reloj"], b"\0\0")
     if st["f"] > 3000: u.emu_stop()
 def escribe(u, t, a, s, v, d):
-    if L <= a < 0x9F000: st["max"] = max(st["max"], a + s - L)
+    if nm["pila"] <= a < nm["pila_fin"]: st["pila"] = min(st.get("pila", a), a)
+    elif L <= a < 0x9F000: st["max"] = max(st["max"], a + s - L)
 for a in traps: u.mem_write(a, b"\x4e\x71"); u.hook_add(UC_HOOK_CODE, trap, None, a, a)
 u.hook_add(UC_HOOK_CODE, cuadro, None, nm["sincro"], nm["sincro"]); u.hook_add(UC_HOOK_MEM_WRITE, escribe); u.emu_start(L, 0x500)
+uso = nm["pila_fin"] - st["pila"]; print("pila", uso, "de 800"); assert uso < 700, "poca pila"
 print("memoria por nivel", topes, "de", MEM); assert len(topes) == 7 and max(topes) <= MEM, "NO CABE: el jefe saldria roto"

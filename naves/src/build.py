@@ -12,7 +12,7 @@ def run(*c):
 subprocess.run([sys.executable, os.path.join(AQ, "gen_datos.py"), *(["128"] if "-DQ128" in arg else [])], check=True)
 with tempfile.TemporaryDirectory() as T:
     run(P + "gcc", *FL, *arg, "-c", AQ + "/naves.c", "-o", T + "/n.o")
-    for f in ("start", "rutinas"): run(P + "gcc", "-m68000", "-c", "%s/%s.S" % (AQ, f), "-o", "%s/%s.o" % (T, f))
+    for f in ("start", "rutinas"): run(P + "gcc", "-m68000", *[a for a in arg if a == "-DQ128"], "-c", "%s/%s.S" % (AQ, f), "-o", "%s/%s.o" % (T, f))
     def link(base):
         open(T + "/l.ld", "w").write("SECTIONS{ . = %d; .text : { *(.text.start) *(.text*) } .rodata : { *(.rodata*) } .data : { *(.data*) *(.bss*) *(COMMON) } . = ALIGN(4); __image_end = .; }" % base)
         run(P + "ld", "--no-warn-rwx-segments", "-z", "noexecstack", "-T", T + "/l.ld", "-nostdlib", "-o", T + "/n.elf", T + "/start.o", T + "/n.o", T + "/rutinas.o"); run(P + "objcopy", "-O", "binary", T + "/n.elf", T + "/n.bin")
