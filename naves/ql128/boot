@@ -1,7 +1,9 @@
 10 REMark ALAS DE RONIN - QL 128 K
 20 MODE 8:WINDOW#0,512,20,0,236:PAPER#0,0:INK#0,6:CLS#0
 30 LBYTES mdv1_naves_pre_scr,131072
-40 cod=PEEK_L(163868):IF PEEK(cod+8)<>65 OR PEEK(cod+11)<>49:cod=RESPR(83400)
+40 m=75600:cod=PEEK_L(163868):IF PEEK(cod+8)=65 AND PEEK(cod+11)=49:GO TO 45
+42 f=PEEK_L(163856)-PEEK_L(163852):IF f<m+1024:PRINT#0,"Memoria libre ";f;", necesaria ";m+1024:STOP
+44 cod=RESPR(m)
 45 mus=cod+70000
 50 LBYTES mdv1_naves_bin,cod
 60 LBYTES mdv1_musica_bin,mus

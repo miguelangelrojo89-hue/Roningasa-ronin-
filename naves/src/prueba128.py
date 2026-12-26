@@ -5,6 +5,7 @@ sp = importlib.util.spec_from_file_location("mcp", SQ + "/tools/sqlux-mcp.py"); 
 sys.path.insert(0, os.path.join(AQ, "../../src/graficos")); from qlscr import vista_previa
 cap, modo = sys.argv[1:3]; os.makedirs(cap, exist_ok=True); T = tempfile.mkdtemp(); shutil.copytree(AQ + "/../ql128", T + "/m")
 if modo == "partida": subprocess.run([sys.executable, AQ + "/build.py", T + "/m/naves_bin", "-DQ128", "-DAUTO", "-DDIOS", "-DNIVEL0=" + sys.argv[3], *sys.argv[5:]], check=True, stdout=subprocess.DEVNULL, env={**os.environ, "ELF": T + "/e"})
+if os.environ.get("OCUPA"): b = open(T + "/m/boot").read(); open(T + "/m/boot", "w").write("5 ocupa=RESPR(%s)\n" % os.environ["OCUPA"] + b)   # imita un QL con menos memoria libre
 open(T + "/i.ini", "w").write("ROMDIR = %s/roms\nSYSROM = Minerva_1.98a1.bin\nRAMTOP = 256\nFAST_STARTUP = 1\nDEVICE = MDV1,%s/m/,qdos-like\nBOOT_DEVICE = MDV1\nSPEED = 1\nSOUND = 1\n" % (SQ, T))
 os.environ.update(SDL_VIDEODRIVER="dummy", SDL_AUDIODRIVER="dummy"); E = mcp.Emulator([os.environ["SQLUX_BIN"], "-f", T + "/i.ini"], T)
 def foto(n): vista_previa(bytes(E.request(mcp.SCREEN_MEMORY))[-32768:], 1).resize((512, 384), 0).save("%s/%s.png" % (cap, n))

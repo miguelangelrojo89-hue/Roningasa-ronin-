@@ -166,6 +166,17 @@ static u8 angulo(short dx,short dy){         /* 32 direcciones, sin arcotangente
 
 /* ---------- sprites pre-desplazados ---------- */
 typedef struct{ u16*d[4]; u8 pal,alto; } Spr;
+/* Desplazamientos que se guardan de cada dibujo: 1 = los cuatro, 2 = solo pares, 4 = uno (de cuatro en cuatro puntos).
+   En 128 K la nave se mueve siempre de 4 en 4 y la nodriza se coloca en multiplos de 4: unos 7 KB menos. */
+#ifdef Q128
+enum { PASON=4, PASOE=2, PASOC=4 };
+#define NX0 X0
+#define NX1 (X1-16)
+#else
+enum { PASON=1, PASOE=1, PASOC=2 };
+#define NX0 (X0+1)
+#define NX1 (X1-17)
+#endif
 static u8 *BUF,*bolsa,*bolsaNivel;
 static Spr sNave[3],sFuego[3],sEne[6][2],sJefe,sShogun,sParte[4],sBala[2],sTiro;
 static u16 TC[4][8];                         /* color c en el pixel j de la palabra */
@@ -396,22 +407,22 @@ static void mueveEnemigo(Ene*e){
 }
 /* ---------- jefes ---------- */
 static void acopla(void){                                        /* el Shogun sobre el casco, en el propio dibujo opaco */
-  u8 k,y,i,n=sShogun.pal,par=n&~1; for(k=0;k<4;k+=2){ const u16*o=sShogun.d[k]; u16*w=sJefe.d[k]+8;
+  u8 k,y,i,n=sShogun.pal,par=n&~1; for(k=0;k<4;k+=PASOC){ const u16*o=sShogun.d[k]; u16*w=sJefe.d[k]+8;
     for(y=0;y<sShogun.alto;y++,o+=n<<1,w+=sJefe.pal) for(i=0;i<n;i++){ u8 b=i<par?((i>>1)<<2)+(i&1):i<<1; w[i]=(w[i]&o[b])|o[b+(i<par?2:1)]; } }
 }
 static void vistejefe(void){                                      /* la nodriza cambia de colores en cada fase */
   static const u8 F[3][8]={IGUAL,{0,2,1,3,4,6,6,7},{0,3,2,2,4,6,6,7}}; const u8*f; u8 i; static u8*bolsaParte;
   bolsa=bolsaNivel;
   if(nivel!=FINAL){ empaqueta(&sJefe,&R_JEFE[nivel],0,2,0); return; }
-  if(J.fase<2){ for(i=0;i<4;i++) empaqueta(&sParte[i],&R_PARTE[i],0,2,0); bolsaParte=bolsa; }     /* las piezas no cambian */
+  if(J.fase<2){ for(i=0;i<4;i++) empaqueta(&sParte[i],&R_PARTE[i],0,i?PASOC:2,0); bolsaParte=bolsa; }     /* las piezas no cambian */
 #ifdef Q128
   if(!J.sep&&J.fase>1){                                           /* mismos colores que F, cambiados en el propio dibujo */
-    u16*w=sJefe.d[0],n=sJefe.pal*sJefe.alto*2; u8 g,ro,az;
+    u16*w=sJefe.d[0],n=sJefe.pal*sJefe.alto*(4/PASOC); u8 g,ro,az;
     if(J.fase==2) for(;n;n--,w++){ g=*w>>8; ro=*w; az=(ro&0x55)<<1; ro&=0xAA; *w=(*w&0xFF00)|az|(g&ro)|((u8)(ro&(az|~g))>>1); }
     else for(;n;n--,w++){ g=*w>>8; ro=*w; az=(ro&0x55)<<1; ro&=0xAA; *w=(*w&0xFF00)|ro|az|((u8)(ro&~(az^g))>>1); }
     return; }
 #endif
-  f=F[J.fase?J.fase-1:0]; bolsa=bolsaParte; empaqueta(&sJefe,&R_JEFE[6],f,2,1);
+  f=F[J.fase?J.fase-1:0]; bolsa=bolsaParte; empaqueta(&sJefe,&R_JEFE[6],f,PASOC,1);
   if(J.sep) empaqueta(&sShogun,&R_JEFE[7],0,2,0); else { empaqueta(&sShogun,&R_JEFE[7],f,2,0); acopla(); }
 }
 static void sacaJefe(void){
@@ -460,14 +471,14 @@ static void mueveNodriza(short t){
 #define SEP2 41
 static short Sx,Sy;                                              /* el Shogun mientras se separa */
 static void quitaTrozo(u8 n){
-  u8 k,y,c=(n%7)<<2,f=(n/7)<<3; for(k=0;k<4;k+=2){ u16*w=sJefe.d[k]+(u16)f*sJefe.pal+c; for(y=0;y<8;y++,w+=sJefe.pal){ w[0]=w[1]=w[2]=w[3]=0; if(c==24) w[4]=0; } }
+  u8 k,y,c=(n%7)<<2,f=(n/7)<<3; for(k=0;k<4;k+=PASOC){ u16*w=sJefe.d[k]+(u16)f*sJefe.pal+c; for(y=0;y<8;y++,w+=sJefe.pal){ w[0]=w[1]=w[2]=w[3]=0; if(PASOC==2&&c==24) w[4]=0; } }
   if(n&1) explota(J.x+(c<<2)+8,J.y+f+4,5,2);
 }
 static void separa(void){
   u8 i=--J.sep;
   if(i>=SEP1){                                                   /* 1. tiembla y arde */
     J.x+=(i&2)?2:-2; if(!(i&3)){ explota(J.x+6+rnd()%100,J.y+8+rnd()%36,8,2); S_PUM; } if(!(i&15)) marcoF=8;
-    if(i==SEP1){ Sx=J.x+32; Sy=J.y; vistejefe(); Mya=1; marcoF=8; explota(Sx+24,Sy+20,34,3); S_TORRETA; mensaje(150,20); centro(155,"EL SHOGUN ESCAPA",AMARILLO); }
+    if(i==SEP1){ Sx=(J.x&~(PASOC-1))+32; Sy=J.y; vistejefe(); Mya=1; marcoF=8; explota(Sx+24,Sy+20,34,3); S_TORRETA; mensaje(150,20); centro(155,"EL SHOGUN ESCAPA",AMARILLO); }
   } else if(i>=SEP2){                                            /* 2. el casco cae y se deshace; el Shogun despega */
     u8 t=SEP1-i; if(t&1){ J.y++; quitaTrozo((u16)(t>>1)*25%42); } if(!(t&7)) S_PUM;
     if(t<24){ if((t&3)==1&&Sy>Y0+2) Sy--; } else { Sx+=lim(104-Sx,-2,2); Sy=Y0+6+((sen(t*6)*4)>>7); }
@@ -531,7 +542,7 @@ static void mueveNave(void){
   if(!nave.viva){ if(--nave.muerta>0) return; if(vidas<=0){ estado=FIN; reloj=0; return; }
     nave.x=120; nave.y=206; nave.viva=1; nave.inv=60; nave.pose=0; nave.bl=0; for(i=0;i<8;i++) balas[i].on=0; return; }
   dx=kde-kiz; dy=kba-ksu;
-  nave.x=lim(nave.x+dx*4,X0+1,X1-17); nave.y=lim(nave.y+dy*4,Y0+30,Y1-22);
+  nave.x=lim(nave.x+dx*4,NX0,NX1); nave.y=lim(nave.y+dy*4,Y0+30,Y1-22);
   nave.pose=lim(nave.pose+(dy?dy:-sg(nave.pose)),-3,3); nave.emp=dy;
   if(nave.inv) nave.inv--; if(nave.cad) nave.cad--;
   if(kti&&!nave.cad) for(i=0;i<5;i++) if(!tiros[i].on){ tiros[i].on=1; tiros[i].x=nave.x; tiros[i].y=nave.y-6; nave.cad=5; S_TIRO; break; }
@@ -579,8 +590,8 @@ static void pinta(void){
   borraEst();
   for(i=0,r=act;i<NR;i++,r++){ ant[i].on=0; if(r->on){ ant[i]=*r; if(i||!M.on) fondo(r); r->on=0; } }
   if(M.on&&!(J.on&&J.fin)){ M.on=0; ant[0]=M; ant[0].on=1; fondo(&ant[0]); }
-  else if(J.on&&J.fin&&J.y>Y0-J.h&&((cuadro&1)||Mya)&&(Mya||!M.on||Mx!=(J.x&~1)||My!=J.y)){   /* la nodriza se mueve en fotogramas alternos */
-    Rec v=M,q; short d; Mx=J.x&~1; My=J.y; Mya=0; pon(R_J,&sJefe,Mx,My,2); M=act[0]; ant[0]=v;
+  else if(J.on&&J.fin&&J.y>Y0-J.h&&((cuadro&1)||Mya)&&(Mya||!M.on||Mx!=(J.x&~(PASOC-1))||My!=J.y)){   /* la nodriza se mueve en fotogramas alternos */
+    Rec v=M,q; short d; Mx=J.x&~(PASOC-1); My=J.y; Mya=0; pon(R_J,&sJefe,Mx,My,2); M=act[0]; ant[0]=v;
     if(v.on){ q=v; if((d=M.c-v.c)>0) q.pal=d; else { q.c=M.c+M.pal; q.pal=-d; } if(d) fondo(&q);
       q=v; if((d=M.y-v.y)>0){ q.alto=d; fondo(&q); } q=v; if((d=v.y+v.alto-M.y-M.alto)>0){ q.y+=v.alto-d; q.alto=d; fondo(&q); } } }
   else if(M.on) ant[0].on=act[0].on=0;
@@ -651,7 +662,7 @@ static void entra(u8 n){
     if(n==FINAL){ usa=0; bolsaRan=bolsa; bolsa+=2880; ran[0]=ran[1]=ran[2]=255; }
 #endif
     if(n<FINAL) for(i=0;i<8;i++) usa|=1<<NIV[n].ola[i].tipo;
-    for(t=0;t<6;t++) if(usa&(1<<t)) for(i=0;i<2;i++) empaqueta(&sEne[t][i],&R_ENE[t*2+i],NIV[n].mapa,1,0); }
+    for(t=0;t<6;t++) if(usa&(1<<t)) for(i=0;i<2;i++) empaqueta(&sEne[t][i],&R_ENE[t*2+i],NIV[n].mapa,PASOE,0); }
   bolsaNivel=bolsa; vistejefe();
   nuevasEst(); fueWarp=0;
   nave.x=120; nave.y=250; nave.pose=-3; nave.emp=-1; nave.cad=nave.bl=0; nave.inv=40; nave.viva=1; nave.muerta=0;
@@ -711,7 +722,7 @@ static u8 menu(void){                        /* 0-2 = dificultad, 3 = salir */
       if(cual<2) for(i=0;i<4;i++){ centro(98+i*18,OP[cual][i],i==op?AMARILLO:CIAN); caja(60,101+i*18,14,4,i==op?ROJO:NEGRO); caja(182,101+i*18,14,4,i==op?ROJO:NEGRO); }
       pinta1=0;
     }
-    reloj2++; mueveAstro(); x+=pasos<<1; nave.x=120+((sen(x)*70)>>7); nave.emp=-1; pinta();
+    reloj2++; mueveAstro(); x+=pasos<<1; nave.x=(120+((sen(x)*70)>>7))&~(PASON-1); nave.emp=-1; pinta();
   }
 }
 #endif
@@ -720,7 +731,7 @@ int main(u16 d1){
   dif=d1>2?0:d1;
   for(j=0;j<4;j++) for(c=0;c<8;c++) TC[j][c]=(((c&4)?0x8000:0)|((c&2)?0x80:0)|((c&1)?0x40:0))>>(j<<1);
   BUF=__image_end; bolsa=BUF+((u32)ALTO<<7)+128;
-  for(i=0;i<3;i++){ empaqueta(&sNave[i],&R_NAVE[i==0?1:i==1?0:2],0,1,0); empaqueta(&sFuego[i],&R_FUEGO[i],0,1,0); }
+  for(i=0;i<3;i++){ empaqueta(&sNave[i],&R_NAVE[i==0?1:i==1?0:2],0,PASON,0); empaqueta(&sFuego[i],&R_FUEGO[i],0,PASON,0); }
   empaqueta(&sBala[0],&R_BALA[0],0,1,0); empaqueta(&sBala[1],&R_BALA[1],0,1,0); empaqueta(&sTiro,&R_TIRO[0],0,1,0);
   bolsaFija=bolsa;
   enlaza(1); semilla^=tics; 
