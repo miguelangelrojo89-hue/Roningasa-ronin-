@@ -76,3 +76,7 @@ Se genera con `python3 src/empaqueta128.py` desde el mismo `naves.c` (opción `-
 
 `musica/gen.py` compone seis temas y los pasa a WAV simulando el chip AY; suena el 1, **Órbita**.
 `musica/haz.py` lo ensambla con el reproductor `toca.S` y `musica/prueba.py` comprueba que el chip recibe lo mismo que el WAV.
+
+## Manual
+
+`manual/alas_de_ronin_manual.pdf` (A5, 12 páginas). Se genera con `python3 manual/manual.py`, que usa Chromium; las fotos de `manual/img/` son capturas del juego.
