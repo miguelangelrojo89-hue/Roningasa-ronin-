@@ -9,7 +9,7 @@ def go(l,flags,frames,ks,ini):
     T.nm={x.split()[2]:int(x.split()[0],16) for x in subprocess.run(["m68k-linux-gnu-nm","t0.elf"],capture_output=True,text=True).stdout.split("\n") if len(x.split())==3}
     T.img=open("ronin.bin","rb").read()
     uc=Uc(UC_ARCH_M68K,UC_MODE_BIG_ENDIAN); uc.ctl_set_cpu_model(UC_CPU_M68K_M68000); uc.mem_map(0,0x100000); uc.mem_write(T.LOAD,T.img); uc.reg_write(UC_M68K_REG_A7,T.SP-4); uc.mem_write(T.SP-4,T.RET.to_bytes(4,'big'))
-    end=T.LOAD+len(T.img); tab=T.LOAD+T.nm['__image_end']; st={'f':0,'pmin':end,'usr':T.SP}; bad=Counter(); H=[]
+    end=T.LOAD+len(T.img); tab=end; st={'f':0,'pmin':end,'usr':T.SP}; bad=Counter(); H=[]
     def mem(uc,acc,a,size,val,ud):
         if size>1 and a&1: bad['IMPAR %x pc %x t%d'%(a,uc.reg_read(UC_M68K_REG_PC)-T.LOAD,size)]+=1
         if tab<=a<end and st['f']>0: st['pmin']=min(st['pmin'],a)

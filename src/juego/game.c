@@ -21,23 +21,25 @@ static void sfx(u8 p,u16 d){ MB[5]=p; MB[6]=d>>8; MB[7]=d; }
 #else
 static u8 ipc_cmd[8] __attribute__((aligned(2)))={9,1,0,0,0,0,1,2}; /* KEYROW: el byte 6 es la fila */
 static u8 susflag=1;
-/* las ROM originales destruyen D5 y D7 en la orden IPC (Minerva no): van en la lista de registros perdidos */
+/* las ROM originales destruyen D5 y D7 en la orden IPC (Minerva no): se guarda todo lo que usa el compilador, como en Alas de Ronin */
+#define GUARDA "movem.l %%d4-%%d7/%%a4-%%a6,-(%%sp)\n\t"
+#define REPON "\n\tmovem.l (%%sp)+,%%d4-%%d7/%%a4-%%a6"
 /* sonido: IPC comando 10 (MT.IPCOM): cabecera {cmd, 8 parametros, palabra larga de tamanos 2 bits c/u (10 = enviar 8 bits)}, 8 parametros, sin respuesta */
-static u8 ipc_snd[16] __attribute__((aligned(2)))={10,8,0,0,0xAA,0xAA, 0,0, 0,0, 0,0, 0,0, 0,1};   /* 1 final = sin respuesta: con 0 la ROM pide 4 bits que no llegan y se descoloca el teclado */
+static u8 ipc_snd[16] __attribute__((aligned(2)))={10,8,0,0,0xAA,0xAA, 0,0, 0,0, 0,0, 0,0, 1};   /* el 1 (byte 14) = sin respuesta: con 0 la ROM pide 4 bits que el 8049 no manda y se descoloca el teclado */
 static void sfx(u8 p,u16 d){
   ipc_snd[6]=p; ipc_snd[7]=p; ipc_snd[8]=0; ipc_snd[9]=1; ipc_snd[10]=d>>8; ipc_snd[11]=d;   /* tono fijo: pitch1=pitch2, intervalo 1, duracion d */
-  asm volatile("moveq #0x11,%%d0\n\tmove.l %0,%%a3\n\ttrap #1"
-    : : "a"(ipc_snd) : "d0","d1","d2","d3","d5","d7","a0","a1","a2","a3","memory","cc");
+  asm volatile("move.l %0,%%a3\n\t" GUARDA "moveq #0x11,%%d0\n\ttrap #1" REPON
+    : : "a"(ipc_snd) : "d0","d1","d2","d3","a0","a1","a2","a3","memory","cc");
 }
 static u8 keyrow(u8 row){
   u32 r; ipc_cmd[6]=row;
-  asm volatile("moveq #0x11,%%d0\n\tmove.l %1,%%a3\n\ttrap #1\n\tmove.l %%d1,%0"
-    : "=d"(r) : "a"(ipc_cmd) : "d0","d1","d2","d3","d5","d7","a0","a1","a2","a3","memory","cc");
+  asm volatile("move.l %1,%%a3\n\t" GUARDA "moveq #0x11,%%d0\n\ttrap #1" REPON "\n\tmove.l %%d1,%0"
+    : "=d"(r) : "a"(ipc_cmd) : "d0","d1","d2","d3","a0","a1","a2","a3","memory","cc");
   return (u8)r;
 }
 static void sync(void){ /* MT.SUSJB: suspender este job 1 fotograma (20 ms) */
   susflag=1;
-  asm volatile("moveq #8,%%d0\n\tmoveq #-1,%%d1\n\tmoveq #1,%%d3\n\tmove.l %0,%%a1\n\ttrap #1"
+  asm volatile("move.l %0,%%a1\n\t" GUARDA "moveq #8,%%d0\n\tmoveq #-1,%%d1\n\tmoveq #1,%%d3\n\ttrap #1" REPON
     : : "a"(&susflag) : "d0","d1","d2","d3","a0","a1","a2","a3","memory","cc");
 }
 #endif
@@ -132,22 +134,23 @@ static void pack(const char*s,const u8*m,u8 flip,Spr*o){
     o->d[r]=d; o->m[r]=mk; }
 }
 static const u8 THEME[13][8]={{0,1,2,3,4,5,6,7},{0,1,5,3,7,3,6,7},{0,1,4,3,6,7,6,7},{0,1,3,3,5,7,6,2},{0,1,1,3,5,7,6,7},{0,1,7,3,2,6,6,5},{0,1,6,3,2,3,6,7},{0,1,4,3,7,5,6,2},{0,1,3,3,6,7,6,5},{0,1,2,3,5,6,6,3},{0,1,5,3,2,7,6,4},{0,1,3,3,7,5,6,5},{0,1,6,3,2,7,6,2}};
+static union{ Spr t; char buf[97]; } tmp;   /* fuera de la pila: el BASIC solo deja unos 300 bytes */
 static u8 theme=255;
 static void build_tiles(u8 th){            /* escenario con la paleta del tema; oro, puertas y cartel no cambian */
-  u8 i,j; Spr t;
+  u8 i,j;
   for(i=0;i<17;i++){
     packT=(i==1||i==2||i==3||(i>=10&&i<=15))?THEME[th]:0;
-    pack(SPR[5+i],MAP_ID,0,&t); for(j=0;j<12;j++) TILE[i][j]=t.d[j]; }
+    pack(SPR[5+i],MAP_ID,0,&tmp.t); for(j=0;j<12;j++) TILE[i][j]=tmp.t.d[j]; }
   packT=0;
 }
 static void build_bg(u8 col){                /* fondo punteado del color de la fase */
-  u8 j,m[4]; Spr t; m[0]=col; m[1]=0; m[2]=0; m[3]=0;
-  pack(SPR[22],m,0,&t); for(j=0;j<12;j++) TILE[17][j]=t.d[j];
+  u8 j,m[4]; m[0]=col; m[1]=0; m[2]=0; m[3]=0;
+  pack(SPR[22],m,0,&tmp.t); for(j=0;j<12;j++) TILE[17][j]=tmp.t.d[j];
 }
 static const u8 BMAP[4][4]={{0,0,0,0},{5,7,1,2},{2,7,3,6},{6,7,2,3}};   /* colores del jefe por fase: X,W,B,R */
 static const u8 WHITE8[8]={0,7,7,7,7,7,7,7};
 static void bt_update(u8 pose,u8 flip,u8 ph,u8 white){      /* selecciona (y si hace falta empaqueta) las 9 baldosas; el blanco es solo la mascara */
-  u8 ti,tj,r,c; char buf[97]; const char*row; Spr*o=BTC[pose][flip];
+  u8 ti,tj,r,c; const char*row; char*buf=tmp.buf; Spr*o=BTC[pose][flip];
   bwhite=white; BTcur=o; bt_sig=1;
   if(btv[pose]&(1<<flip)) return;
   btv[pose]|=1<<flip;
@@ -158,7 +161,7 @@ static void bt_update(u8 pose,u8 flip,u8 ph,u8 white){      /* selecciona (y si 
   }
 }
 static void build_sprites(void){
-  u8 i,j,f,h,m[4]; Spr t;
+  u8 i,f,h,m[4];
   /* orden en data.h: 0 idle,1 walk,2 climbA,3 climbB,4 prone ; tiles: 5 oro,6 ladrillo,7 solido,8 escalera,9 cuerda */
   for(i=0;i<5;i++) for(f=0;f<2;f++) pack(SPR[i],MAP_PL,f,&PLs[i][f]);
   for(i=0;i<4;i++) for(h=0;h<4;h++){ m[0]=HATC[h]; m[1]=7; m[2]=m[0]; m[3]=2;
@@ -204,8 +207,9 @@ static u8 pose_e(En*e){
 }
 static short pjy(void){ return p.air? JY[p.air]:0; }
 
+static u32 celda[12];
 static void draw_cell(short cx,short cy){
-  u32 b[12]; u8 r,i,t; short y0=(cy<<3)+(cy<<2), ro, rr, sy, jy, gx, gy, bx, k; const Spr*sp; volatile u32*d;
+  u32*const b=celda; u8 r,i,t; short y0=(cy<<3)+(cy<<2), ro, rr, sy, jy, gx, gy, bx, k; const Spr*sp; volatile u32*d;
   t=tileidx(cx,cy);
   { u32*bp=b; r=12; if(t<18){ const u32*tp=TILE[t]; do{ *bp++=*tp++; }while(--r); } else { do{ *bp++=0; }while(--r); } }
   if(boss&&bshow&&cx>=bx0&&cx<bx0+3){            /* el Shogun: 3x3 baldosas */

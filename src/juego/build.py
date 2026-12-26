@@ -23,7 +23,6 @@ while i<len(A)-3:
         assert i%2==0 and b-a==D,(i,hex(a),hex(b))
         rel.append(i); i+=4
     else: i+=1
-assert len(rel)*4>=1500,"la tabla de reubicaciones hace de pila: demasiado pequena"
 import re                 # palabras o palabras largas en direcciones impares: el 68008 se para (el emulador no)
 for l in subprocess.run(["m68k-linux-gnu-objdump","-d","t0.elf"],capture_output=True,text=True).stdout.split("\n"):
     t=l.split("\t")
