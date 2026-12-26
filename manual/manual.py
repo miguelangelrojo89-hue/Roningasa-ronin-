@@ -53,7 +53,7 @@ MOV = [("m_escalera", "Subir y bajar", "Ponte en la escalera y usa Q para subir 
 pag(cab("MOVIMIENTOS", "Seis cosas que un ronin debe saber hacer.") + '<div class="mov">' + "".join('<article>%s<h3>%s</h3><p>%s</p></article>' % (img(a), b, c) for a, b, c in MOV) + "</div>")
 
 COS = [("llave", "La llave", "Hay una por nivel, y suele estar en el rincón más incómodo. Sin ella la puerta no se abre."),
- ("puerta", "La puerta EXIT", "Siempre arriba a la derecha. Azul es cerrada y verde es abierta. Cruzarla vale 500 puntos."),
+ ("puerta", "La puerta EXIT", "Siempre está en el piso más alto. Azul es cerrada y verde es abierta. Cruzarla vale 500 puntos."),
  ("moneda", "Las monedas", "Valen 100 puntos cada una. Hay 218 en todo el juego."),
  ("escalera", "Las escaleras", "El camino seguro. Los guardias pasan por delante, pero no las suben."),
  ("cuerda", "Las cuerdas", "Cruzan huecos y pinchos. Las necesitarás desde el nivel 3."),

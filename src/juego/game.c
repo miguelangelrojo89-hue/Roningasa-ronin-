@@ -21,17 +21,18 @@ static void sfx(u8 p,u16 d){ MB[5]=p; MB[6]=d>>8; MB[7]=d; }
 #else
 static u8 ipc_cmd[8] __attribute__((aligned(2)))={9,1,0,0,0,0,1,2}; /* KEYROW: el byte 6 es la fila */
 static u8 susflag=1;
+/* las ROM originales destruyen D5 y D7 en la orden IPC (Minerva no): van en la lista de registros perdidos */
 /* sonido: IPC comando 10 (MT.IPCOM): cabecera {cmd, 8 parametros, palabra larga de tamanos 2 bits c/u (10 = enviar 8 bits)}, 8 parametros, sin respuesta */
-static u8 ipc_snd[16] __attribute__((aligned(2)))={10,8,0,0,0xAA,0xAA, 0,0, 0,0, 0,0, 0,0, 0,0};
+static u8 ipc_snd[16] __attribute__((aligned(2)))={10,8,0,0,0xAA,0xAA, 0,0, 0,0, 0,0, 0,0, 0,1};   /* 1 final = sin respuesta: con 0 la ROM pide 4 bits que no llegan y se descoloca el teclado */
 static void sfx(u8 p,u16 d){
   ipc_snd[6]=p; ipc_snd[7]=p; ipc_snd[8]=0; ipc_snd[9]=1; ipc_snd[10]=d>>8; ipc_snd[11]=d;   /* tono fijo: pitch1=pitch2, intervalo 1, duracion d */
   asm volatile("moveq #0x11,%%d0\n\tmove.l %0,%%a3\n\ttrap #1"
-    : : "a"(ipc_snd) : "d0","d1","d2","d3","a0","a1","a2","a3","memory","cc");
+    : : "a"(ipc_snd) : "d0","d1","d2","d3","d5","d7","a0","a1","a2","a3","memory","cc");
 }
 static u8 keyrow(u8 row){
   u32 r; ipc_cmd[6]=row;
   asm volatile("moveq #0x11,%%d0\n\tmove.l %1,%%a3\n\ttrap #1\n\tmove.l %%d1,%0"
-    : "=d"(r) : "a"(ipc_cmd) : "d0","d1","d2","d3","a0","a1","a2","a3","memory","cc");
+    : "=d"(r) : "a"(ipc_cmd) : "d0","d1","d2","d3","d5","d7","a0","a1","a2","a3","memory","cc");
   return (u8)r;
 }
 static void sync(void){ /* MT.SUSJB: suspender este job 1 fotograma (20 ms) */
@@ -84,7 +85,7 @@ typedef struct{ short xf; s8 d; u8 on,kind; } BP;      /* proyectil del jefe: ki
 static BP bp[4];
 static u8 boss,bphase,bst,bt1,bjt,bjf,batk,bq,bqt,bmvc,bwalk,bflash,bkind,bshow,introc,decor,vict,bgcol=1;
 static s8 bhp,bdir,bface; static short bx0,btx; static u16 coinstot,bsig;
-static Spr BTC[4][2][9]; static const Spr*BTcur; static u8 bt_sig=255,btv[4],bwhite;   /* cache de baldosas del jefe [pose][volteo], se rellena bajo demanda */
+static Spr BTC[4][2][9]; static const Spr*BTcur; static u8 bt_sig=255,bwhite,btv[4] __attribute__((aligned(4)));  /* alineado: el compilador borra btv con un clr.l, y en direccion impar el 68008 se cuelga */   /* cache de baldosas del jefe [pose][volteo], se rellena bajo demanda */
 static const s8 JT[9]={0,6,11,15,16,15,11,6,0};      /* altura del salto del jefe en pixeles */
 static short bjy(void){ return bjt?JT[bjt]:0; }
 static short btop(void){ return 168-36-bjy(); }
@@ -266,6 +267,9 @@ static void boss_prepare(void){              /* elige pose, orientacion y parpad
 }
 static void render(void){
   short i,cx,cy,px,py,jy,m,bx; u16 sig;
+#ifdef REPINTA
+  markall();                 /* pruebas: repintado completo para comparar con el selectivo */
+#endif
   px=p.x<<3; py=(p.y<<3)+(p.y<<2); jy=pjy(); m=p.swing?1:0;
   sig=pose_p()|((u16)(p.face<0)<<3)|((u16)p.air<<4)|((u16)m<<8);
   setslot(0,1,px-m,py+jy,px+7+m,py+11+jy,sig);

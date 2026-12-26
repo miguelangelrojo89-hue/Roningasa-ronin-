@@ -14,9 +14,10 @@ def rope(g,row,c0,c1):
     for x in range(c0,c1+1): g[row][x]='-'
 def put(g,x,y,ch): g[y][x]=ch
 def rows(g): return [''.join(r).rstrip() for r in g]
-def finish(g):
-    assert g[1][25]==' ' and g[0][25]==' ',(g[1][25],g[0][25])
-    put(g,25,0,'a'); put(g,26,0,'b'); put(g,27,0,'c'); put(g,25,1,'p'); put(g,27,1,'D')
+def finish(g,x=25):
+    """cartel EXIT de tres casillas con su poste en la columna x y la puerta en x+2"""
+    assert g[1][x]==' ' and g[0][x]==' ' and g[1][x+2]==' ',(g[1][x],g[0][x])
+    put(g,x,0,'a'); put(g,x+1,0,'b'); put(g,x+2,0,'c'); put(g,x,1,'p'); put(g,x+2,1,'D')
 
 def island(g,S,x0,x1):
     for x in range(x0,x1+1): g[S+1][x]='#'
@@ -235,9 +236,9 @@ def level18():
     gap(g,8,9,15); rope(g,6,8,16); put(g,19,7,'='); rope(g,6,18,20)
     gap(g,5,10,16); rope(g,3,9,17); hill(g,19,4,[1,1])
     put(g,26,13,'P')
-    place(g,[(25,13),(6,13),(6,10),(21,10),(6,7),(22,7),(6,4),(21,4),(8,1),(12,1),(22,1)],
-            [(22,13,'F'),(10,10,'E'),(11,7,'E'),(14,4,'F'),(16,1,'E')])
-    finish(g); return g
+    place(g,[(25,13),(6,13),(6,10),(21,10),(6,7),(22,7),(6,4),(21,4),(5,1),(9,1),(20,1)],
+            [(22,13,'F'),(10,10,'E'),(11,7,'E'),(14,4,'F'),(17,1,'E')])
+    finish(g,12); return g      # EXIT en el centro: a la derecha el poste quedaba sobre el hueco de las rocas
 
 def level19():
     """Violeta: escaleras y rocas con una cadena de dos cuerdas y un islote en la planta 3"""
@@ -346,12 +347,13 @@ def add_key(rowsl):
     rr=[r.ljust(W) for r in rowsl]
     ok,golds,miss,door_ok,path=solve(rr)
     assert door_ok and not miss,"nivel no completable"
+    door=next((r.index('D'),y) for y,r in enumerate(rr) if 'D' in r)
     d=LAST_DIST; dd=LAST_DD; dstart=len(path)-1
     def free(x,y): return rr[y][x]==' ' and y+1<H and rr[y+1][x] in '#=r'
     ps=set(path)
     def away(p): return min(abs(p[0]-q[0])+abs(p[1]-q[1]) for q in ps)
-    cands=[p for p in d if p in dd and free(*p) and abs(p[0]-27)+abs(p[1]-1)>4 and away(p)>=3]
-    if not cands: cands=[p for p in d if p in dd and free(*p) and abs(p[0]-27)+abs(p[1]-1)>4]
+    cands=[p for p in d if p in dd and free(*p) and abs(p[0]-door[0])+abs(p[1]-door[1])>4 and away(p)>=3]
+    if not cands: cands=[p for p in d if p in dd and free(*p) and abs(p[0]-door[0])+abs(p[1]-door[1])>4]
     best=max(cands,key=lambda p:(d[p]+dd[p]-dstart,d[p]))
     x,y=best; rr[y]=rr[y][:x]+'k'+rr[y][x+1:]
     return [r.rstrip() for r in rr],best,d[best]+dd[best]-dstart
