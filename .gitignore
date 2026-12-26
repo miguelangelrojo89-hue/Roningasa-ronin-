@@ -1,0 +1,6 @@
+__pycache__/
+cpc/src/datos.h
+cpc/src/datos.inc
+*.dsk.map
+*.dsk.img
+*.dsk.rst

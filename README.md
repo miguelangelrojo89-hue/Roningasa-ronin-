@@ -7,6 +7,8 @@ Eres un ronin errante que cruza 19 niveles llenos de enemigos hasta llegar al co
 ![Presentación](docs/presentacion_B.png)
 ![Menú](docs/menu_con_opciones.png)
 
+También hay versión para **Amstrad CPC 6128**, con música durante la partida: está en [`cpc/`](cpc/README.md).
+
 ## Contenido
 
 ```
