@@ -6,9 +6,9 @@
 #include "datos_pc.h"
 #include "juego_pc.h"
 #define MAL(...) do{ printf(__VA_ARGS__); puts(""); exit(1); }while(0)
-static u8 boss; u8 PUNT[8192],PANT[1024],COLO[1024],g[480],paleta[32],paletah[32],vx[40],vy[40],vp[40],vc[40],vn,zl[4],zv[4],nz,modo0,ax,ay,px,pl,ph,pt,lx,ly,la,lw,lh,lv,tec[8],tema; volatile u8 joy; volatile u16 tics; const u8*cs; u8*cd; static int nson[32],maxsp,tapados,tapaj,sucesos,encendida;
+static u8 boss; u8 PUNT[8192],PANT[1024],COLO[1024],g[480],paleta[32],paletah[32],vx[40],vy[40],vp[40],vc[40],vn,zl[4],zv[4],nz,modo0,ax,ay,px,pl,ph,pt,lx,ly,la,lw,lh,lv,tec[8],tema; volatile u8 joy; volatile u16 tics; const u8*cs; u8*cd; static int oye,nson[32],maxsp,tapados,tapaj,sucesos,encendida;
 static struct{ int n,l[80],h[80],x[80],y[80],p[80],c[80],m0; } L; u8 cell(void){ return ax>=28||ay>=15?'=':g[ay*32+ax]; } static u8 dura_(u8 c){ return c=='#'||c=='='||c=='r'||c=='x'; } u8 solid(void){ return dura_(cell()); } u8 supp(void){ u8 c=cell(); if(c=='H'||c=='-') return 1; ay++; c=cell(); ay--; return c=='H'||dura_(c); }
-void sid_tema(u8 n){ if(n>8) MAL("tema %d",n); tema=n; } void sid_efecto(u8 n){ if(n>17) MAL("efecto %d",n); nson[n]++; } void leetec(void){} void espera(u8 t){} void apaga(void){ encendida=0; } void enciende(void){ encendida=1; }
+void sid_tema(u8 n){ if(n>8) MAL("tema %d",n); tema=n; } void sid_efecto(u8 n){ if(n>17) MAL("efecto %d",n); nson[n]++; if(oye) printf("E %d %d\n",(int)tics,n); } void leetec(void){} void espera(u8 t){} void apaga(void){ encendida=0; } void enciende(void){ encendida=1; }
 static void cuadro(int f,int c,const u8*q){ int i; if(q[0]==255) return; if(f>24||c>39) MAL("cuadro %d,%d",f,c); for(i=0;i<3;i++) if(q[i]>22) MAL("tinta %d",q[i]); PANT[f*40+c]=paletah[q[0]]|paleta[q[1]]; COLO[f*40+c]=paleta[q[2]]; }
 void pieza(void){ const u8*q=BALD+pt*18; int y; if(pt>=NBAL||px>39||pl+ph>200) MAL("pieza %d en %d,%d",pt,px,pl); for(y=0;y<ph;y++) PUNT[((pl+y)>>3)*320+px*8+((pl+y)&7)]=q[y]; cuadro(pl>>3,px,q+12); if(ph>=12) cuadro((pl>>3)+1,px,q+15); }
 void letra(u8 c){ if(c<32||c>95||lx>39||ly>24||(c!=32&&!memcmp(LETRAS+(c-32)*8,LETRAS,8))) MAL("letra %d en %d,%d",c,lx,ly); memcpy(PUNT+ly*320+lx*8,LETRAS+(c-32)*8,8); PANT[ly*40+lx]=la; lx++; }
@@ -58,9 +58,18 @@ static void fotos(const char*c){ int i,t; char s[40]; encendida=0; memcpy(PUNT,P
   for(i=0;i<19;i++){ lvl=i; load(i==0); prepara(); encendida=1; cheat=0; lives=3; score=1700*i; coins=(7*i)%50; hud=1; for(t=0;t<46+i*7&&state==0;t++){ k=(t%40<26?16:2)|(t%17<4?64:0); tick(); if(nuevo) break; pinta(); tics++; } nuevo=0; sprintf(s,"n%02d",i+1); foto(c,s); }
   state=1; wc=0; aviso(); foto(c,"p_superado"); lvl=4; load(0); prepara(); state=2; score=12300; aviso(); foto(c,"p_fin"); lvl=19; load(0); prepara(); encendida=1; foto(c,"s0_cartel"); paso_(151,0); nuevo=0; score=31200; coins=24; hud=3; paso_(118,0); foto(c,"s1_fase"); bphase=2; bhp=5; hud=1; paso_(66,0); foto(c,"s2_fase"); bphase=3; bhp=2; bst=0; batk=1; hud=1; for(i=0;i<4;i++) b_on[i]=0; for(i=0;i<400&&bst!=3&&state==0;i++) paso_(1,p_x<14?4:0); paso_(20,0); foto(c,"s3_fase"); state=4; score=40300; aviso(); foto(c,"z_victoria"); }
 #include "guion.h"
+/* La matriz del C64 no tiene diodos: con tres teclas en esquina aparece una cuarta que nadie pulsa. Se prueban todas las combinaciones de hasta cuatro teclas del juego */
+static int teclado_(void){
+  static const u8 T_[11][2]={{4,6},{5,1},{7,6},{1,2},{7,4},{0,2},{0,7},{1,7},{6,4},{0,1},{4,4}}; int m,i,j,q,n,f,falsas=0,mal=0,to=0; u8 v[8],w[8];
+  for(m=1;m<2048;m++){ for(n=i=0;i<11;i++) n+=m>>i&1; if(n>4) continue; memset(v,0,8); for(i=0;i<11;i++) if(m>>i&1) v[T_[i][0]]|=1<<T_[i][1];
+    memcpy(w,v,8); do{ f=0; for(i=0;i<8;i++) for(j=0;j<8;j++) if((w[i]&w[j])&&(w[i]|w[j])!=w[i]){ w[i]|=w[j]; f=1; } }while(f);
+    for(q=0;q<8;q++) tec[q]=0; joy=0; teclas(); cambioM=0; for(q=0;q<8;q++) tec[q]=w[q]; teclas(); to++; if(!(m>>10&1)){ if(w[4]&16) falsas++; if(cambioM) mal++; } else if(m==1024&&!cambioM) mal++;
+    if(!(m&8)&&!(m&64)&&!(m>>10&1)&&(k&128)) mal++; }
+  printf("teclado: %d combinaciones; en %d aparece una M falsa; mal: %d\n",to,falsas,mal); return mal!=0; }
 static const char*volca;
 void sucesos_(void){ int i; for(i=0;i<=L.n;i++){ int f=i==L.n; suma(f?250:L.l[i]); suma(f?255:L.h[i]); if(f) break; suma(L.p[i]); if(L.h[i]<8){ suma(L.x[i]); suma(L.x[i]>>8); suma(L.y[i]); suma(L.c[i]); } } }
 void apunta(u8 q){ if(volca&&q==1){ FILE*f=fopen(volca,"wb"); fwrite(PUNT,1,8000,f); fwrite(PANT,1,1000,f); fwrite(COLO,1,1000,f); fclose(f); exit(0); } if(q<10) printf("%u nivel %u: %04x %04x\n",q,lvl+1,s1,s2); }
 int main(int c,char**v){
+  if(!strcmp(v[1],"teclas")) return teclado_(); oye=c>4&&!strcmp(v[4],"efectos");              /* pc SEMILLA PASOS NIVEL efectos: los apunta, con su fotograma */
   if(!strcmp(v[1],"guion")){ volca=c>5?v[5]:0; guion(atoi(v[2]),atoi(v[3]),atoi(v[4])); return 0; } tablas(); if(!strcmp(v[1],"foto")){ fotos(v[2]); return 0; }
   pila=malloc(1<<20); getcontext(&alla); alla.uc_stack.ss_sp=pila; alla.uc_stack.ss_size=1<<20; alla.uc_link=&aqui; makecontext(&alla,(void(*)(void))ql_main,0); ql_paso(); compara(atoi(v[1]),atoi(v[2]),c>3?atoi(v[3]):0); printf("  tapados %d, con el jefe %d, sucesos %d\n",tapados,tapaj,sucesos); return 0; }

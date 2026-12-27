@@ -47,6 +47,7 @@ efp:	.res 3
 efi:	.res 3			; 1 = primer fotograma
 efa:	.res 3
 efs:	.res 3
+edad:	.res 3			; fotogramas desde que empezo la nota
 som:	.res 21			; lo que quiere la musica en cada voz: 7 registros
 via:	.res 1			; voces que pasan por el filtro
 res:	.res 1
@@ -63,9 +64,13 @@ nbit:	.byte $FE,$FD,$FB
 	.export _paso, _lamues
 	.bss
 _lamues: .res 1
+soltada: .res 1
 	.code
-_paso:	jsr sid_toca
+_paso:	lda #0
+	sta soltada
+	jsr sid_toca
 	lda digi
+	ora soltada		; las voces que se han soltado y vuelto a pulsar en el mismo fotograma
 	sta _lamues
 	lda #0
 	sta digi
@@ -168,12 +173,15 @@ _sid_efecto:
 	lda efeh,y
 	sta pt+1
 	ldy #0
-@voz:	lda (pt),y		; voz, prioridad, direccion; 255 = fin. Voz 3 = muestra
+@voz:	lda (pt),y		; voz, prioridad, direccion; 255 = fin. Voz 3 = muestra; 4 = la que menos se note
 	bmi @fin
 	cmp #3
 	beq @mues
 	tax
-	iny
+	cpx #4
+	bne :+
+	jsr elige
+:	iny
 	lda (pt),y
 	cmp efp,x
 	bcc @no
@@ -200,6 +208,35 @@ _sid_efecto:
 	iny
 	bne @voz
 @fin:	plp
+	rts
+; la voz que ya este tomada, para no quitar dos; si no, una que ahora calle; si no, la del acompanamiento
+elige:	ldx #2
+:	lda efh,x
+	bne @r
+	dex
+	bpl :-
+	ldx #1
+	jsr calla
+	bcs @r
+	dex
+	jsr calla
+	bcs @r
+	ldx #2
+	jsr calla
+	bcs @r
+	dex
+@r:	rts
+calla:	lda nota,x		; acarreo = en silencio, y para rato
+	beq @si
+	lda puerta,x
+	cmp #$FF
+	beq @no
+	lda dur,x
+	cmp #3
+	rts
+@si:	sec
+	rts
+@no:	clc
 	rts
 ; ---------------------------------------------------------------- un fotograma
 sid_toca:
@@ -300,13 +337,8 @@ salida:	ldx #2
 	lda #4
 	jsr avanza
 	jmp @s
-@acaba:	lda #0
-	sta efh,x
-	sta efp,x
-	ldy t0
-	sta SID+4,y
-	sta SID+5,y
-	sta SID+6,y
+@acaba:	jsr vuelve
+	jmp @v			; y la musica sigue en este mismo fotograma
 @s:	dex
 	bmi :+
 	jmp @v
@@ -325,6 +357,80 @@ salida:	ldx #2
 	bne :+
 	sta SID+24
 :	rts
+; La nota que habia debajo sigue: ataque inmediato y se queda al volumen que tendria ya, para que no vuelva a empezar
+vuelve:	ldy x7,x
+	lda #0
+	sta efh,x
+	sta efp,x
+	sta SID+4,y		; suelta: sin esto el chip no volveria a subir la envolvente
+.ifdef PRUEBA
+	lda bitv,x
+	asl
+	asl
+	asl
+	asl
+	ora soltada
+	sta soltada
+.endif
+	lda nota,x
+	beq @sin
+	lda puerta,x
+	cmp #$FF
+	bne @sin
+	ldy insn,x		; los de la nota, no los que dejara otro efecto
+	lda i_ad,y
+	and #15
+	tay
+	lda mitad,y		; fotogramas en que cae a la mitad
+	sta t0
+	lda #15
+	sta t1
+	lda edad,x
+:	sec
+	sbc t0
+	bcc :+
+	lsr t1
+	bne :-
+:	ldy insn,x
+	lda i_sr,y
+	lsr
+	lsr
+	lsr
+	lsr
+	cmp t1
+	bcs :+
+	lda t1
+:	cmp #0
+	beq @nada
+	asl
+	asl
+	asl
+	asl
+	sta t1
+	lda i_sr,y
+	and #15
+	ora t1
+	ldy x7,x
+	sta som+6,y
+	lda efa,x		; el chip tarda si el ataque es mas rapido que la caida que habia: la misma, si es corta
+	and #15
+	cmp #5
+	bcc :+
+	lda #0
+:	asl
+	asl
+	asl
+	asl
+	sta som+5,y
+	rts
+@nada:	lda #$FE		; ya se habia apagado
+	sta puerta,x
+@sin:	ldy x7,x		; sin nota: que no quede el rabo del efecto
+	lda #0
+	sta som+5,y
+	sta som+6,y
+	rts
+mitad:	.byte 1,1,1,1,1,2,2,3,3,9,17,28,35,104,172,255
 avanza:	clc
 	adc efl,x
 	sta efl,x
@@ -403,6 +509,8 @@ nueva:	jsr lee
 	lda (pt),y
 	sta insn,x
 	tay
+	lda #0
+	sta edad,x
 	lda #$FF
 	sta puerta,x
 	lda i_ond,y
@@ -460,7 +568,10 @@ nueva:	jsr lee
 	sta som+5,y
 	rts
 ; ---------------------------------------------------------------- mueve la voz X: onda, tono, vibrato y pulso
-anda:	lda corta,x
+anda:	inc edad,x
+	bne :+
+	dec edad,x
+:	lda corta,x
 	beq :+
 	dec corta,x
 	bne :+

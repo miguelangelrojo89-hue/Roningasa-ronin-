@@ -269,10 +269,10 @@ static void teclas(void){                                                 /* cur
   static u8 d,i,may; k=0; leetec();
   may=(tec[1]&128)|(tec[6]&16);
   d=tec[0]; if(d&4) k|=may?2:16; if(d&128) k|=may?4:128; if(d&2) k|=1;
-  if(tec[4]&64) k|=2; if(tec[5]&2) k|=16; if(tec[1]&4) k|=128;
+  if(tec[4]&64) k|=2; if(tec[5]&2) k|=16; if((tec[1]&4)&&!((tec[1]&128)&&(tec[0]&132)==132)) k|=128;
   d=tec[7]; if(d&64) k|=4; if(d&16) k|=64; if(d&130) k=8;
   d=joy; if(d){ if(d&1) k|=4; if(d&2) k|=128; if(d&4) k|=2; if(d&8) k|=16; if(d&16) k|=64; }
-  for(i=1;i<8;++i){ d=tec[i]&~ant[i]; ant[i]=tec[i]; if(d) switch(i){ case 7: if(d&64) truco('Q'); break; case 1: if(d&2) truco('W'); if(d&64) truco('E'); break; case 2: if(d&2) truco('R'); if(d&64) truco('T'); break; case 3: if(d&2) truco('Y'); break; case 4: if(d&16) cambioM=1; break; } }
+  for(i=1;i<8;++i){ d=tec[i]&~ant[i]; ant[i]=tec[i]; if(d) switch(i){ case 7: if(d&64) truco('Q'); break; case 1: if(d&2) truco('W'); if(d&64) truco('E'); break; case 2: if(d&2) truco('R'); if(d&64) truco('T'); break; case 3: if(d&2) truco('Y'); break; case 4: if((d&16)&&tec[4]==16) cambioM=1; break; } }                 /* O+Q+espacio hacen aparecer una M que nadie ha pulsado: solo vale si va sin la O */
 }
 static void miraM(void){ if(cambioM){ cambioM=0; musica=!musica; suenaTema(temaDe()); } }
 /* ---------- dibujo ---------- */

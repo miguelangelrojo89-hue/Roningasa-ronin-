@@ -34,7 +34,7 @@ El `.prg` suelto es el mismo programa, para emuladores y cartuchos tipo SD2IEC o
 - Anchura de pulso en movimiento, filtro con barridos, sincronía y modulación en anillo, vibrato, notas ligadas y acordes hechos con arpegios rápidos.
 - Cada instrumento es una tabla de ondas, así que una misma voz hace bajo y percusión a la vez.
 - Detecta si el chip es 6581 u 8580 y usa una curva de filtro para cada uno. En el 6581 suena además una batería digitalizada de 4 bits.
-- Los efectos toman prestada una voz según su prioridad y la música sigue por debajo.
+- Los efectos toman prestada una voz según su prioridad. Casi todos eligen la que menos se note en ese momento, y al acabar la nota que había debajo sigue por donde iba.
 
 ## Cómo está hecho
 
@@ -49,7 +49,8 @@ El `.prg` suelto es el mismo programa, para emuladores y cartuchos tipo SD2IEC o
 
 - La lógica contra la del QL, con teclas al azar: idéntica en los 19 niveles y en el jefe, con varias victorias.
 - El programa del 6502 en `sim65`, el simulador de procesador de cc65, contra el mismo juego compilado para PC: mismas pantallas, mismo estado y mismos sprites en los 20 niveles.
-- El reproductor del SID, la descompresión y el contenido del disco.
+- El reproductor del SID, también con los efectos de una partida encima, la descompresión y el contenido del disco.
+- El teclado, con las teclas fantasma de su matriz (O, Q y espacio a la vez hacen aparecer una M que apagaba la música), en las 561 combinaciones de hasta cuatro teclas del juego.
 
 `sim65` solo imita el procesador. Quedan por ver en una máquina completa la imagen del VIC, el sonido del SID, el teclado y el joystick, la detección de PAL o NTSC y los tiempos del haz, que solo están estimados.
 

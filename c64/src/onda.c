@@ -12,7 +12,7 @@ int main(int c,char**v){
   int mod=atoi(v[1]),j,k,n=0,cap=0,act=-1,i; FILE*f=fopen(v[2],"rb"); unsigned char r[26]; unsigned fa[3]={0},lf[3]={0x7ffff8,0x7ffff8,0x7ffff8}; double en[3]={0},lo=0,ba=0,y1=0,ac=0,dc=0,mp=0; int fas[3]={0},ga[3]={0}; short*o=0; double t=0,tw=CLK/44100;
   fread(mu,1,sizeof mu,f);
   while(fread(r,1,26,stdin)==26){
-    double fc,q,w; int fr=r[22]; if(r[25]){ act=r[25]-1; mp=0; }
+    double fc,q,w; int fr=r[22]; for(k=0;k<3;k++) if(r[25]&(16<<k)) ga[k]=0; r[25]&=15; if(r[25]){ act=r[25]-1; mp=0; }
     if(mod){ static const double xs[]={0,40,64,84,104,126,150,176,208,255},ys[]={200,230,300,480,900,1800,3600,6200,9500,14000}; for(k=0;k<8&&fr>xs[k+1];k++); fc=ys[k]*pow(ys[k+1]/ys[k],(fr-xs[k])/(xs[k+1]-xs[k])); } else fc=30+fr*47.;
     q=1./(.7+(r[23]>>4)/(mod?9.:7.)); w=2*sin(M_PI*fc*PASO/CLK/1.); 
     for(j=0;j<(int)(CLK/50/PASO);j++){

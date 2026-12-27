@@ -208,6 +208,10 @@ uno:	ldx ev
 	jmp @sig
 @spr:	jsr pon
 @sig:	inc ev
+.ifndef PRUEBA
+	bit $D011		; pasada la linea 255 todo es ya tarde: si se dejara para la siguiente vuelta, la musica perderia un compas
+	bmi uno
+.endif
 	lda e_li+1,x
 	sec
 	sbc $D012
@@ -506,7 +510,7 @@ _leetec:
 	eor #$FF
 	and #31
 	beq @tec
-	ora _joy		; el del puerto 1 se confunde con las teclas: si se mueve, no se leen
+@jo:	ora _joy		; el del puerto 1 se confunde con las teclas: si se mueve, no se leen
 	sta _joy
 	ldx #7
 	lda #0
@@ -526,6 +530,10 @@ _leetec:
 	bpl @l
 	lda #$FF
 	sta $DC00
+	lda $DC01		; si el joystick del puerto 1 se ha movido mientras se leia, las teclas no valen
+	eor #$FF
+	and #31
+	bne @jo
 	rts
 ; ---------------------------------------------------------------- que hay en la casilla (_ax, _ay). Fuera, pared
 filal:	.repeat 15,I

@@ -18,25 +18,26 @@ def notas(l, f, o=P, w=6, cola=14):
     return suelta(q[:-1] + [(o, w, l[-1])] * 3, cola)
 def boom(n, a=70, b=22, cada=3): return suelta([(N if i % cada else T, 8, a + (b - a) * i / n if i % cada == 0 else a + 14 - (a - b) * .6 * i / n) for i in range(n)], 6)
 def alarma(k): return sum([barre(P, 5, 74, 86, 3, 9) + barre(P, 4, 86, 78, 9, 3) for _ in range(k)], [])
+# la voz 4 es la que menos moleste a la musica en ese momento. Los que mas se repiten son lo mas cortos posible
 E_ = [
- ("TIRO", {1: (2, 0x05, 0x06, suelta([(N, 8, 104)] + barre(S, 4, 98, 76) + [(N, 8, 96)], 3))}),
- ("BALA", {1: (1, 0x04, 0x05, suelta(barre(N, 2, 92, 88) + barre(P, 3, 74, 60, 3), 2))}),
- ("SALTO", {1: (2, 0x16, 0x66, suelta(barre(P, 7, 57, 81, 3, 9, .8), 3))}),
- ("ROCA", {1: (2, 0x05, 0x05, suelta([(N, 8, 70), (T, 8, 50), (N, 8, 62), (T, 8, 44)], 3))}),
- ("MONEDA", {1: (4, 0x08, 0x88, suelta([(P, 5, 83)] * 3 + [(P, 7, 88 + 12 * (i % 4 == 3)) for i in range(7)], 9))}),
+ ("TIRO", {4: (2, 0x04, 0x04, [(N, 8, 104), (S, 8, 98), (S, 8, 84), (N, 8, 96)])}),
+ ("BALA", {4: (1, 0x04, 0x05, suelta(barre(N, 2, 92, 88) + barre(P, 3, 74, 60, 3), 1))}),
+ ("SALTO", {4: (2, 0x16, 0x66, suelta(barre(P, 6, 57, 81, 3, 9, .8), 2))}),
+ ("ROCA", {4: (2, 0x05, 0x05, suelta([(N, 8, 70), (T, 8, 50), (N, 8, 62), (T, 8, 44)], 1))}),
+ ("MONEDA", {4: (4, 0x08, 0x88, suelta([(P, 5, 83)] * 3 + [(P, 7, 88 + 12 * (i % 4 == 3)) for i in range(7)], 9))}),
  ("LLAVE", {1: (6, 0x09, 0x89, notas((74, 79, 81, 86, 91, 93), 4, cola=18)), 0: (6, 0x09, 0x69, [(P & 0xFE, 4, 74)] * 3 + notas((74, 79, 81, 86, 91, 93), 4, T, cola=18))}),
- ("NINJA", {1: (5, 0x07, 0x78, suelta([(N, 8, 100), (S, 8, 88), (N, 8, 90)] + sum([[(S, 8, 84 - 5 * i), (N, 8, 86 - 4 * i)] for i in range(5)], []), 5))}),
+ ("NINJA", {4: (5, 0x07, 0x78, suelta([(N, 8, 100), (S, 8, 88), (N, 8, 90)] + sum([[(S, 8, 84 - 5 * i), (N, 8, 86 - 4 * i)] for i in range(5)], []), 5))}),
  ("MUERTE", {1: (8, 0x0A, 0xAA, suelta(barre(S | Y, 30, 86, 38, c=.8), 14)), 2: (8, 0x0A, 0x9B, boom(30, 60, 20)), 3: 2}),
- ("VIDA", {1: (9, 0x09, 0x89, notas((74, 76, 79, 81, 86, 88, 91), 5, cola=20))}),
+ ("VIDA", {4: (9, 0x09, 0x89, notas((74, 76, 79, 81, 86, 88, 91), 5, cola=20))}),
  ("NIVEL", {0: (9, 0x19, 0xA9, notas((74, 79, 81, 83, 86, 91), 7, P, 5, 24)), 1: (9, 0x19, 0xA9, notas((67, 71, 74, 79, 78, 83), 7, P, 7, 24)), 2: (9, 0x09, 0x9A, notas((43, 50, 43, 50, 38, 43), 7, S, 8, 24)), 3: 2}),
- ("OLA", {1: (3, 0x18, 0x78, suelta(barre(N, 10, 78, 98, c=.6), 6))}),
- ("AVISO", {1: (5, 0x08, 0xC6, suelta(alarma(4), 4))}),
+ ("OLA", {4: (3, 0x18, 0x78, suelta(barre(N, 10, 78, 98, c=.6), 6))}),
+ ("AVISO", {4: (5, 0x08, 0xC6, suelta(alarma(4), 4))}),
  ("GOLPE", {1: (7, 0x08, 0x99, suelta([(N, 8, 96)] + barre(S | Y, 14, 91, 50, c=.7), 8)), 3: 1}),
  ("FASE", {1: (8, 0x1A, 0xAA, suelta(barre(S | Y, 26, 50, 98), 14)), 2: (8, 0x0A, 0x9B, boom(26, 64, 24)), 3: 2}),
  ("CAE", {0: (9, 0x0B, 0xAC, suelta(barre(P, 66, 91, 26, 3, 12), 20)), 1: (9, 0x0B, 0xBC, suelta(barre(S | Y, 70, 96, 30, c=.6), 24)), 2: (9, 0x0B, 0xBC, boom(70, 64, 16, 4)), 3: 3}),
  ("GONG", {1: (8, 0x0C, 0x0C, [(T, 8, 58.3 - i * .002) for i in range(96)]), 2: (8, 0x0C, 0x0C, [(N, 8, 70)] + [(T | R, 8, 45 + .05 * math.sin(i / 5)) for i in range(95)]), 3: 3}),
- ("MENU", {1: (2, 0x06, 0x06, suelta([(P, 4, 81), (P, 6, 81), (P, 8, 81)], 3))}),
- ("ELIGE", {1: (3, 0x08, 0x78, suelta([(P, 5, 74)] * 3 + [(P, 7, 86)] * 4, 9))}),
+ ("MENU", {4: (2, 0x06, 0x06, suelta([(P, 4, 81), (P, 6, 81), (P, 8, 81)], 3))}),
+ ("ELIGE", {4: (3, 0x08, 0x78, suelta([(P, 5, 74)] * 3 + [(P, 7, 86)] * 4, 9))}),
 ]
 EFECTOS = [(n, None) for n, _ in E_]
 # ---------------------------------------------------------------- muestras de 4 kHz: un parche grave que cae, golpe de piel y, en el gong, parciales de metal
@@ -49,7 +50,7 @@ def muestras():
     err = 0
     for x in (tambor(4, 190, 78, 14, .6), tambor(6, 150, 52, 9, .7), gong(14)):
         n = len(x); x = x / abs(x).max(); s = np.minimum(1, np.arange(n) / 24) * np.minimum(1, (n - np.arange(n)) / 200); env = np.convolve(abs(x), np.ones(120) / 120, "same"); env = np.minimum(1, env * 1.9)
-        y = 15 - 7.5 * s * (env - np.minimum(env, abs(x)) * np.sign(x)); q = np.zeros(n, np.uint8); e = 0.
+        y = 15 - 5 * s * (env - np.minimum(env, abs(x)) * np.sign(x)); q = np.zeros(n, np.uint8); e = 0.
         for i in range(n): v = min(15, max(0, y[i] + e)); q[i] = round(v); e = v - q[i]
         o.append(q.tobytes())
     return o
@@ -109,7 +110,7 @@ def banco():
     o.append("temas:"); [o.append("\t.byte %d\n\t.word ol%d_0,ol%d_1,ol%d_2\n\t.byte 0" % (t[1], k, k, k)) for k, t in enumerate(temas)]; dl = []
     for k, (nom, e) in enumerate(E_):
         r = []
-        for v in range(3):
+        for v in (0, 1, 2, 4):
             if v not in e: continue
             pr, ad, sr, f = e[v]; b = [ad, sr]
             for w, a, m in f: q = frec(m); b += [w, a, q & 255, q >> 8]
