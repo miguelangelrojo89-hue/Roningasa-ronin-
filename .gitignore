@@ -4,3 +4,9 @@ cpc/src/datos.inc
 *.dsk.map
 *.dsk.img
 *.dsk.rst
+zx/src/datos.h
+zx/src/datos.inc
+zx/src/aydatos.inc
+*.tap.map
+*.tap.img
+*.tap.rst

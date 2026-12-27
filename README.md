@@ -9,6 +9,8 @@ Eres un ronin errante que cruza 19 niveles llenos de enemigos hasta llegar al co
 
 También hay versión para **Amstrad CPC 6128**, con música durante la partida: está en [`cpc/`](cpc/README.md).
 
+Y otra para **ZX Spectrum** de 48 K, con música del chip AY en los 128: está en [`zx/`](zx/README.md).
+
 ## Contenido
 
 ```

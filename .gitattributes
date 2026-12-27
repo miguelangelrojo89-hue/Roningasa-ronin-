@@ -1,3 +1,4 @@
 *.dsk binary
 *.zip binary
 *.pdf binary
+*.tap binary
