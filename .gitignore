@@ -15,3 +15,9 @@ msx/src/datos.inc
 msx/src/aydatos.inc
 *.rom.map
 *.rom.rst
+c64/src/datos.h
+c64/src/datos.inc
+c64/src/datosb.inc
+c64/src/siddatos.inc
+c64/src/carga.inc
+c64/pruebas/*.o
