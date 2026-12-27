@@ -56,18 +56,19 @@ static void trazo(u8 c,u8 y,const char*s,u8 w,u8 h,const u8*t){                /
 }
 static void grande(u8 y,const char*s,u8 w,u8 h,const u8*t){ u8 c=42-((largo(s)*4-1)*w>>1); if(w>1) trazo(c+1,y+2,s,w,h,SOMBRA); trazo(c,y,s,w,h,t); }
 static void marco(u8 y,u8 h,u8 c){ u8 w=84-2*c; caja(c,y,w,h,T_NEG); caja(c,y,w,2,T_ROJ); caja(c,y+h-2,w,2,T_ROJ); caja(c,y,1,h,T_ROJ); caja(c+w-1,y,1,h,T_ROJ); }
+static void barra(void){ u8 i; if(boss&&state==0) for(i=0;i<10;i++) caja(19+i*6,183,5,8,i<bhp?(bphase==1?T_BLA:bphase==2?T_AMA:T_ROJ):T_NEG); }   /* vida del Shogun */
 static void marcador(void){
-  char t[8]; u8 i,v; lh=2;
+  char t[8]; u8 v; lh=2;
   if(hud&2){ caja(0,165,84,27,T_NEG); caja(0,166,84,1,T_BLA); caja(0,167,84,1,T_ROJ); txt(1,170,"PUNTOS",T_BLA); txt(26,170,"MONEDAS",T_BLA); txt(47,170,"VIDAS",T_BLA); txt(64,170,"NIVEL",T_BLA); }
   hud=0;
   num(t,score,5); txt(14,170,t,T_AMA); num(t,coins,2); txt(41,170,t,T_AMA);
   if(cheat) txt(58,170,"++",T_AMA); else { v=lives<0?0:lives; num(t,v,2); txt(59,170,t,T_AMA); }
   if(lvl>=NLEV) txt(75,170,"JEFE",T_AMA); else { num(t,lvl+1,2); txt(76,170,t,T_AMA); }
-  if(boss&&state==0) for(i=0;i<10;i++) caja(19+i*6,183,5,8,i<bhp?(bphase==1?T_BLA:bphase==2?T_AMA:T_ROJ):T_NEG);
+  barra();
 }
 static void mensaje(void){
   msg=0; caja(0,182,84,10,T_NEG); lh=2; if(state) return;
-  if(boss) txt(4,182,"SHOGUN",T_BLA);
+  if(boss){ txt(4,182,"SHOGUN",T_BLA); barra(); }
   else if(haskey) centro(182,"LLAVE CONSEGUIDA. VE A LA PUERTA",T_VER); else centro(182,"COGE LA LLAVE PARA ABRIR LA PUERTA",T_AMA);
 }
 /* ---------- reglas (iguales que en el QL) ---------- */

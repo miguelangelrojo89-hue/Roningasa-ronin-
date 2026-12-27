@@ -4,6 +4,8 @@ El juego del QL, rehecho en Z80 para el CPC 6128: modo 0 con 16 colores, los 19 
 
 ![Capturas](capturas.png)
 
+El [manual en PDF](manual/el_roningasa_ronin_cpc_manual.pdf) cuenta la historia, los movimientos, los niveles, el Shogun y la música.
+
 ## Cargar
 
 Mete el disco `roningasa_ronin_cpc.dsk` y escribe:

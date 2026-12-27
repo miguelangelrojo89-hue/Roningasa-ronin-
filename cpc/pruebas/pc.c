@@ -37,6 +37,7 @@ static void lee(int*o){ int i,n=0; o[n++]=state; o[n++]=score; o[n++]=lives; o[n
   for(i=0;i<4;i++){ o[n++]=pb[i].on?pb[i].xf*2+(pb[i].d>0)+pb[i].y*4096:-1; o[n++]=eb[i].on?eb[i].xf*2+(eb[i].d>0)+eb[i].y*4096:-1; o[n++]=bp[i].on?bp[i].xf*4+(bp[i].d>0)*2+bp[i].kind:-1; }
   if(boss){ o[n++]=bx0; o[n++]=bhp; o[n++]=bphase; o[n++]=bst; o[n++]=bjt; o[n++]=batk; o[n++]=bq; o[n++]=bflash; } o[n]=-99; }
 static void limpio(void){ int b,y; for(b=0;b<2;b++){ usa(buf^1); borra(); } for(b=0;b<2;b++) for(y=0;y<165;y++) if(memcmp(vram+(b?tr1:tr0)[y],fondo+(tr0[y]&0x3FFF),84)) MAL("queda rastro en la linea %d, nivel %d",y,lvl+1); }
+static void mirabarra(void){ int b,i; for(b=0;b<2;b++) for(i=0;i<10;i++) if((vram[(b?tr1:tr0)[186]+19+i*6]!=0)!=(i<bhp)) MAL("la barra del Shogun no dice %d",bhp); }
 static void compara(int semilla,int pasos,int desde){                  /* en el CPC la victoria vuelve al menu; en el QL empieza otra: aqui tambien */
   int lvl_salto=1;
   int a[128],b[128],i,j,q=0,dura=0,visto1[21]={0},est[5]={0},hecho[4]={0},tope=0,golpes=0; srand(semilla); lvl=0; load(1); prepara();
@@ -47,7 +48,7 @@ static void compara(int semilla,int pasos,int desde){                  /* en el 
     if(state==2||state==4) k&=~64;                                       /* el disparo para seguir es cosa del CPC */
     ql_teclas(k); ql_paso(); tick(); if(fin){ fin=0; hecho[0]++; lvl=0; load(1); lvl_salto=1; } est[state]++; visto1[lvl]++; ql_lee(b); lee(a);
     for(j=0;a[j]!=-99||b[j]!=-99;j++) if(a[j]!=b[j]) MAL("DISTINTO en el paso %d, nivel %d, dato %d: CPC %d, QL %d",i,lvl+1,j,a[j],b[j]);
-    if(nuevo) prepara(); else if(i&1) pinta(); if(i%97==0&&state==0) limpio();
+    if(nuevo) prepara(); else if(i&1) pinta(); if(i%97==0&&state==0) limpio(); if(boss&&state==0&&!hud&&!msg) mirabarra();
     if(++tope>900&&state==0&&!boss){ int d=doorx|doory<<8; tope=0; if(rand()%3==0){ p.x=doorx; p.y=doory; quietos(); if(ql_puerta()!=d) MAL("puerta"); if(!haskey){ haskey=1; cambia(doorx,doory); } ql_pon(-1,doorx,doory,1,-1); hecho[1]++; } }
     if(state==0&&lives<3){ lives=5; ql_pon(-1,-1,-1,-1,5); }
   }
@@ -65,6 +66,17 @@ int main(int c,char**v){
 #ifdef AUTO
   if(!strcmp(v[1],"auto")){ otr=atoi(v[2]); ntr=0; for(;;){ empieza(); while(!vuelta()); } }
 #endif
+  if(!strcmp(v[1],"manual")){                                              /* fotos para cpc/manual */
+#define FOTO(...) do{ quietos(); fc=2; ec=9; pinta(); sprintf(s,__VA_ARGS__); foto(s); }while(0)
+#define PON(n,a,b,f) do{ lvl=n-1; load(1); prepara(); p.x=a; p.y=b; p.face=f; }while(0)
+    for(i=1;i<20;i++){ lvl=i-1; load(1); prepara(); FOTO("%s_nivel%d.ppm",v[2],i); }
+    PON(4,4,6,1); FOTO("%s_escalera.ppm",v[2]); PON(10,16,9,1); FOTO("%s_cuerda.ppm",v[2]);
+    PON(1,21,13,1); en[nen-1].x=22; p.air=3; quietos(); p.ja=3; fc=2; ec=9; pinta(); sprintf(s,"%s_salto.ppm",v[2]); foto(s);
+    PON(1,11,13,1); p.prone=1; en[nen-1].x=15; en[nen-1].face=-1; eb[0].on=1; eb[0].d=-1; eb[0].xf=(13*8+2)*4; eb[0].y=13*12+5; FOTO("%s_agacha.ppm",v[2]);
+    PON(1,10,13,1); p.swing=3; en[nen-1].x=14; en[nen-1].face=-1; pb[0].on=1; pb[0].d=1; pb[0].xf=(12*8+4)*4; pb[0].y=13*12+5; FOTO("%s_disparo.ppm",v[2]); PON(10,5,9,-1); FOTO("%s_rocas.ppm",v[2]);
+    for(i=1;i<4;i++){ PON(20,6,13,1); state=0; bshow=1; nuevo=2; prepara(); bx0=i==3?19:21; bphase=i; bhp=i==1?9:i==2?5:2; lives=3; score=i==1?32900:i==2?34100:35000; coins=24; hud=3; msg=1; if(i==1){ bp[0].on=1; bp[0].kind=0; bp[0].d=-1; bp[0].xf=14*8*4; } if(i==2){ bjt=4; bp[0].on=1; bp[0].kind=1; bp[0].d=-1; bp[0].xf=13*8*4; } if(i==3){ bst=3; bt1=50; btx=20; p.x=11; }
+      tintas(TFASE[i-1]); FOTO("%s_fase%d.ppm",v[2],i); }
+    bhp=1; bossDamage(); prepara(); sprintf(s,"%s_victoria.ppm",v[2]); foto(s); return 0; }
   if(!strcmp(v[1],"menu")){ guion=1; pre=v[2]; menu(); printf("sale del menu; musica %d, tema %d\n",musica,tema); }
   return 0;
 }

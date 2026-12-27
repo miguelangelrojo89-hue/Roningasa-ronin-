@@ -4,7 +4,7 @@ import os, pickle, re, subprocess, sys, tempfile
 AQ = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, AQ)
 import disco, genera, pantalla
 # funciones de juego.c que van a la memoria de abajo, porque en 4000-7FFF no cabe todo
-ABAJO = "menu hoja marcador mensaje aviso entrada marco grande trazo inicia num centro txt bossTick bossDamage bossFire load teclas truco casilla bal poneFondo pantalla caja".split()
+ABAJO = "menu hoja barra marcador mensaje aviso entrada marco grande trazo inicia num centro txt bossTick bossDamage bossFire load teclas truco casilla bal poneFondo pantalla caja".split()
 def sh(*a, **k): return subprocess.run(a, check=True, capture_output=True, text=True, **k).stdout
 def simbolos(mapa): return {m[2]: int(m[1], 16) for m in re.finditer(r"([0-9A-F]{8})  (\S+)", open(mapa).read())}
 def datos():
