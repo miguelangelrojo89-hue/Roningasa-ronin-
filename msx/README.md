@@ -4,6 +4,8 @@ El juego del QL, rehecho para MSX: los 19 niveles y el Shogun con sus tres fases
 
 ![Capturas](capturas.png)
 
+El [manual en PDF](manual/el_roningasa_ronin_msx_manual.pdf) cuenta la historia, los movimientos, los niveles, el Shogun y la música.
+
 ## Cargar
 
 Es un cartucho normal, sin mapper: pon `roningasa_ronin_msx.rom` en la ranura 1 del emulador o en un cartucho flash, y enciende. No hay que escribir nada.
