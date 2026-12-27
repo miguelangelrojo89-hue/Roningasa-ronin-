@@ -4,6 +4,8 @@ El juego del QL, rehecho para el Spectrum de 48 K: los 19 niveles y el Shogun co
 
 ![Capturas](capturas.png)
 
+El [manual en PDF](manual/el_roningasa_ronin_zx_manual.pdf) cuenta la historia, los movimientos, los niveles, el Shogun y la música.
+
 ## Cargar
 
 En un 48 K, escribe `LOAD ""` y pon la cinta `roningasa_ronin_zx.tap`. En un 128, +2 o +3, elige **Tape Loader** (o **Loader**). Si entras en «48 BASIC» también funciona, pero solo con el altavoz.
