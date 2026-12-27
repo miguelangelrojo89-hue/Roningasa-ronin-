@@ -11,6 +11,8 @@ También hay versión para **Amstrad CPC 6128**, con música durante la partida:
 
 Y otra para **ZX Spectrum** de 48 K, con música del chip AY en los 128: está en [`zx/`](zx/README.md).
 
+Y otra para **MSX**, en un cartucho de 32 K: está en [`msx/`](msx/README.md).
+
 ## Contenido
 
 ```

@@ -10,3 +10,8 @@ zx/src/aydatos.inc
 *.tap.map
 *.tap.img
 *.tap.rst
+msx/src/datos.h
+msx/src/datos.inc
+msx/src/aydatos.inc
+*.rom.map
+*.rom.rst
