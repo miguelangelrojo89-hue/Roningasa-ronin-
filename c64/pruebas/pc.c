@@ -1,4 +1,4 @@
-/* El juego del C64 en el PC, con el motor imitado en C, paso a paso junto al del QL. pc SEMILLA PASOS [NIVEL], o pc foto CARPETA (dibuja las pantallas) */
+/* El juego del C64 en el PC, con el motor imitado en C, paso a paso junto al del QL. pc SEMILLA PASOS [NIVEL], o pc foto CARPETA (dibuja las pantallas), o pc manual CARPETA (las del manual) */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -57,6 +57,20 @@ static void paso_(int n,int q){ while(n--){ k=q; lives=3; tick(); prepara(); if(
 static void fotos(const char*c){ int i,t; char s[40]; encendida=0; memcpy(PUNT,PORTP,8000); memcpy(PANT,PORTM,1000); memcpy(COLO,PORTK,1000); L.n=0; L.m0=0x18; foto(c,"00_portada"); menupic(1); enciende(); for(i=0;i<4;i++){ const char*o[]={"JUGAR","CONTROLES","COMO SE JUEGA","MUSICA: SI"}; caja(11,19+i,18,1,0,i?0:BROJ); centro(19+i,o[i],i?BLA:BROJ); } for(i=0;i<170;i++) paseo(); foto(c,"01_menu"); hoja(CON); foto(c,"02_controles"); hoja(AYU); foto(c,"03_ayuda");
   for(i=0;i<19;i++){ lvl=i; load(i==0); prepara(); encendida=1; cheat=0; lives=3; score=1700*i; coins=(7*i)%50; hud=1; for(t=0;t<46+i*7&&state==0;t++){ k=(t%40<26?16:2)|(t%17<4?64:0); tick(); if(nuevo) break; pinta(); tics++; } nuevo=0; sprintf(s,"n%02d",i+1); foto(c,s); }
   state=1; wc=0; aviso(); foto(c,"p_superado"); lvl=4; load(0); prepara(); state=2; score=12300; aviso(); foto(c,"p_fin"); lvl=19; load(0); prepara(); encendida=1; foto(c,"s0_cartel"); paso_(151,0); nuevo=0; score=31200; coins=24; hud=3; paso_(118,0); foto(c,"s1_fase"); bphase=2; bhp=5; hud=1; paso_(66,0); foto(c,"s2_fase"); bphase=3; bhp=2; bst=0; batk=1; hud=1; for(i=0;i<4;i++) b_on[i]=0; for(i=0;i<400&&bst!=3&&state==0;i++) paso_(1,p_x<14?4:0); paso_(20,0); foto(c,"s3_fase"); state=4; score=40300; aviso(); foto(c,"z_victoria"); }
+/* las escenas del manual */
+static void pon_(int n,int x,int y,int f){ int i; for(i=0;i<8;i++) a_on[i]=0; lives=3; lvl=n-1; state=0; load(1); nuevo=0; entrada(); p_x=x; p_y=y; p_face=f; }
+static void tira_(int i,int x,int d){ a_on[i]=1; a_d[i]=d; a_xf[i]=x*4; a_y[i]=13*12+5; }
+static void para_(const char*c,const char*n){ p_mx=p_my=0; fc=2; ec=9; pinta(); foto(c,n); }
+static void manual_(const char*c){ int i; char s[20]; cheat=0;
+  memcpy(PUNT,PORTP,8000); memcpy(PANT,PORTM,1000); memcpy(COLO,PORTK,1000); L.n=0; L.m0=0x18; foto(c,"carga"); menupic(1); enciende(); for(i=0;i<4;i++){ const char*o[]={"JUGAR","CONTROLES","COMO SE JUEGA","MUSICA: SI"}; caja(11,19+i,18,1,0,i?0:BROJ); centro(19+i,o[i],i?BLA:BROJ); } for(i=0;i<200;i++) paseo(); foto(c,"menu1");
+  for(i=1;i<20;i++){ pon_(i,0,0,1); load(1); entrada(); quietos(); sprintf(s,"nivel%d",i); para_(c,s); }
+  pon_(4,4,6,1); quietos(); para_(c,"escalera"); pon_(10,16,9,1); quietos(); para_(c,"cuerda"); pon_(10,5,9,-1); quietos(); para_(c,"rocas");
+  pon_(1,21,13,1); e_x[nen-1]=22; quietos(); p_air=3; p_ja=3; para_(c,"salto");
+  pon_(1,11,13,1); p_prone=1; e_x[nen-1]=15; e_face[nen-1]=-1; tira_(4,13*8+2,-1); quietos(); para_(c,"agacha");
+  pon_(1,10,13,1); p_swing=3; e_x[nen-1]=14; e_face[nen-1]=-1; tira_(0,12*8+4,1); quietos(); para_(c,"disparo");
+  for(i=1;i<4;i++){ pon_(20,6,13,1); state=0; bshow=1; entrada(); bx0=i==3?19:21; bphase=i; bhp=i==1?9:i==2?5:2; score=i==1?32900:i==2?34100:35000; coins=24; hud=3; msg=1; quietos();
+    if(i==1){ b_on[0]=1; b_kind[0]=0; b_d[0]=-1; b_xf[0]=14*32; p_air=3; } if(i==2){ b_on[0]=1; b_kind[0]=1; b_d[0]=-1; b_xf[0]=15*32; p_prone=1; bjt=4; } if(i==3){ bst=3; bt1=60; p_swing=2; tira_(0,11*8,1); } sprintf(s,"fase%d",i); para_(c,s); }
+  score=40300; state=4; aviso(); foto(c,"victoria"); }
 #include "guion.h"
 /* La matriz del C64 no tiene diodos: con tres teclas en esquina aparece una cuarta que nadie pulsa. Se prueban todas las combinaciones de hasta cuatro teclas del juego */
 static int teclado_(void){
@@ -71,5 +85,5 @@ void sucesos_(void){ int i; for(i=0;i<=L.n;i++){ int f=i==L.n; suma(f?250:L.l[i]
 void apunta(u8 q){ if(volca&&q==1){ FILE*f=fopen(volca,"wb"); fwrite(PUNT,1,8000,f); fwrite(PANT,1,1000,f); fwrite(COLO,1,1000,f); fclose(f); exit(0); } if(q<10) printf("%u nivel %u: %04x %04x\n",q,lvl+1,s1,s2); }
 int main(int c,char**v){
   if(!strcmp(v[1],"teclas")) return teclado_(); oye=c>4&&!strcmp(v[4],"efectos");              /* pc SEMILLA PASOS NIVEL efectos: los apunta, con su fotograma */
-  if(!strcmp(v[1],"guion")){ volca=c>5?v[5]:0; guion(atoi(v[2]),atoi(v[3]),atoi(v[4])); return 0; } tablas(); if(!strcmp(v[1],"foto")){ fotos(v[2]); return 0; }
+  if(!strcmp(v[1],"guion")){ volca=c>5?v[5]:0; guion(atoi(v[2]),atoi(v[3]),atoi(v[4])); return 0; } tablas(); if(!strcmp(v[1],"foto")){ fotos(v[2]); return 0; } if(!strcmp(v[1],"manual")){ manual_(v[2]); return 0; }
   pila=malloc(1<<20); getcontext(&alla); alla.uc_stack.ss_sp=pila; alla.uc_stack.ss_size=1<<20; alla.uc_link=&aqui; makecontext(&alla,(void(*)(void))ql_main,0); ql_paso(); compara(atoi(v[1]),atoi(v[2]),c>3?atoi(v[3]):0); printf("  tapados %d, con el jefe %d, sucesos %d\n",tapados,tapaj,sucesos); return 0; }

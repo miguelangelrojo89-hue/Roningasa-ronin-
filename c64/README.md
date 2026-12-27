@@ -4,6 +4,8 @@ El juego del QL, rehecho para el C64: los 19 niveles y el Shogun con sus tres fa
 
 ![Capturas](capturas.png)
 
+El [manual en PDF](manual/el_roningasa_ronin_c64_manual.pdf) cuenta la historia, los movimientos, los niveles, el Shogun y la música.
+
 Las capturas son las pantallas del juego dibujadas en un PC con sus mismos datos y su misma lógica, no fotos de un C64.
 
 ## Cargar
