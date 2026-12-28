@@ -112,7 +112,7 @@ pag(cab("CONSEJOS") + """
 
 pag(cab("HECHO CON CLAUDE CODE") + """
 <p class="entra">Un juego nuevo para un ordenador de 1982.</p>
-<p>El autor puso la idea, tomó las decisiones y lo probó en el QL. <b>Claude Code</b>, el asistente de programación de Anthropic, lo convirtió en código, dibujos, música y pruebas conversando en español.</p>
+<p>El autor puso la idea, tomó las decisiones y lo probó en el QL y en el Commodore 64. <b>Claude Code</b>, el asistente de programación de Anthropic, lo convirtió en código, dibujos, música y pruebas conversando en español.</p>
 <h2>Cómo está hecho</h2>
 <ol class="cam"><li><b>Del QL al Commodore 64.</b> El juego nació en el Sinclair QL. Los 19 niveles y las reglas son los mismos.</li>
 <li><b>El juego.</b> Unas 400 líneas de C y unas 1 600 de ensamblador del 6502 para los dibujos, la música y el teclado.</li>

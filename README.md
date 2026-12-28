@@ -13,7 +13,7 @@ Y otra para **ZX Spectrum** de 48 K, con música del chip AY en los 128: está e
 
 Y otra para **MSX**, en un cartucho de 32 K: está en [`msx/`](msx/README.md).
 
-Y otra para **Commodore 64**, con música y efectos hechos a medida para el SID: está en [`c64/`](c64/README.md). Aún no se ha probado en una máquina real ni en emulador.
+Y otra para **Commodore 64**, con música y efectos hechos a medida para el SID: está en [`c64/`](c64/README.md).
 
 ## Contenido
 

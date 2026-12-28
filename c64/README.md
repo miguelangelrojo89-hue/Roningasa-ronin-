@@ -47,14 +47,14 @@ El `.prg` suelto es el mismo programa, para emuladores y cartuchos tipo SD2IEC o
 
 ## Estado
 
-**Todavía no se ha probado en un emulador de C64 ni en un C64 real.** Lo que sí se ha comprobado:
+El autor ya lo ha jugado en C64. Además se ha comprobado:
 
 - La lógica contra la del QL, con teclas al azar: idéntica en los 19 niveles y en el jefe, con varias victorias.
 - El programa del 6502 en `sim65`, el simulador de procesador de cc65, contra el mismo juego compilado para PC: mismas pantallas, mismo estado y mismos sprites en los 20 niveles.
 - El reproductor del SID, también con los efectos de una partida encima, la descompresión y el contenido del disco.
 - El teclado, con las teclas fantasma de su matriz (O, Q y espacio a la vez hacen aparecer una M que apagaba la música), en las 561 combinaciones de hasta cuatro teclas del juego.
 
-`sim65` solo imita el procesador. Quedan por ver en una máquina completa la imagen del VIC, el sonido del SID, el teclado y el joystick, la detección de PAL o NTSC y los tiempos del haz, que solo están estimados.
+`sim65` solo imita el procesador. No cubre la imagen del VIC, el sonido del SID, el teclado y el joystick, la detección de PAL o NTSC y los tiempos del haz, que solo están estimados.
 
 ## Construirlo
 
