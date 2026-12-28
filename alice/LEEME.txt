@@ -1,0 +1,16 @@
+EL RONINGASA RONIN - PRUEBA PARA EL MATRA ALICE 32 SIN AMPLIAR (8 K)
+
+ronin_alice32.k7   cinta para emulador (DCAlice)
+ronin_alice32.wav  la misma cinta en sonido, para un Alice de verdad
+
+Cargar:   CLOADM   y al terminar   EXEC 13312
+
+O y P (o las flechas)  moverse
+A (o arriba)           saltar y subir
+Q (o abajo)            agacharse y bajar
+Espacio                lanzar una estrella y empezar
+M                      musica si o no
+Se sale con RESET.
+
+Son los 11 primeros niveles. Coge la llave y ve a la puerta.
+Todavia no se ha probado en un emulador ni en un Alice de verdad.

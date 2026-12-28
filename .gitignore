@@ -25,3 +25,6 @@ oric/src/datos.h
 oric/src/datos.inc
 oric/src/graficos.inc
 oric/src/sonido.inc
+alice/src/*.tmp.s
+alice/src/*.srec
+alice/ronin_alice32.wav

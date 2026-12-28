@@ -17,6 +17,8 @@ Y otra para **Commodore 64**, con música y efectos hechos a medida para el SID:
 
 Y otra para **Oric-1** de 48 K y **Oric Atmos**, con música durante la partida: está en [`oric/`](oric/README.md).
 
+Hay además una prueba jugable, con once niveles, para el **Matra Alice 32** sin ampliar: está en [`alice/`](alice/README.md).
+
 ## Contenido
 
 ```
