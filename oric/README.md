@@ -2,6 +2,8 @@
 
 El juego del QL, rehecho para el Oric-1 de 48 K y el Oric Atmos: los 19 niveles y el Shogun con sus tres fases, con música a tres canales durante la partida.
 
+El [manual en PDF](manual/el_roningasa_ronin_oric_manual.pdf) cuenta la historia, los movimientos, los niveles, el Shogun y la música.
+
 ![Capturas](capturas.png)
 
 Las capturas son las pantallas del juego dibujadas en un PC con sus mismos datos y su misma lógica, no fotos de un Oric.
