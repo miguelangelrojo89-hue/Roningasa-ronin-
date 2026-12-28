@@ -21,3 +21,7 @@ c64/src/datosb.inc
 c64/src/siddatos.inc
 c64/src/carga.inc
 c64/pruebas/*.o
+oric/src/datos.h
+oric/src/datos.inc
+oric/src/graficos.inc
+oric/src/sonido.inc

@@ -1,0 +1,12 @@
+"""Arranca en sim65 el programa tal como va en la cinta y saca la pantalla cuando llega al menu. No hay interrupciones ni chips: solo dice que el arranque, la pila y el menu funcionan.
+Uso: python3 -B arranque.py CARPETA_DEL_BUILD SALIDA [244 en el Atmos, 228 en el Oric-1]   (la salida se ve con: pc ver SALIDA CARPETA NOMBRE)"""
+import re, subprocess, sys, tempfile
+B = sys.argv[1] + "/roningasa_ronin_oric"; T = tempfile.mkdtemp(); t = open(B + ".tap", "rb").read(); i = t.index(0x24); h = t[i + 1:i + 10]; n = t.index(0, i + 10); d = t[n + 1:]; ini, fin = h[6] << 8 | h[7], h[4] << 8 | h[5]
+assert h[2] == 0x80 and h[3] == 0xC7 and len(d) == fin - ini + 1, "cabecera"; L = {m[2]: int(m[1], 16) for m in re.finditer(r"al (\w+) \.(\S+)", open(B + ".lbl").read())}; assert t.count(b"RONINGASA\0") == 1
+m = bytearray(b"\xEA" * 65536); m[ini:fin + 1] = d; 
+for q in (0xFE, 0xFF): k = m.index(bytes([0xAD, q, 0xFF]), ini); assert k < ini + 0x100; m[k + 1:k + 3] = bytes([q - 0xE, 0xC0])      # sim65 no tiene ROM: el vector, de prestado
+e = L["_espera"]; m[e:e + 3] = b"\x4C\x00\xC0"; sp = L.get("sp", L.get("c_sp"))
+a = "\t.setcpu \"6502\"\n\t.org $C000\nsp = %d\n\tlda #1\n\tjsr p\n\tlda #0\n\tjsr p\n\tldx #$A0\n\tlda #0\n\tjsr q\n\tldx #$20\n\tlda #0\n\tjsr $FFF7\n\tlda #0\n\tjsr $FFF9\np:\tldx #0\nq:\tpha\n\tlda sp\n\tsec\n\tsbc #2\n\tsta sp\n\tbcs :+\n\tdec sp+1\n:\tldy #1\n\ttxa\n\tsta (sp),y\n\tdey\n\tpla\n\tsta (sp),y\n\trts\n" % sp
+a = a.replace("\tlda #0\n\tjsr p\n", "", 1); open(T + "/a.s", "w").write(a); subprocess.run(["ca65", "-o", T + "/a.o", T + "/a.s"], check=True); open(T + "/c.cfg", "w").write("MEMORY{M:file=%O,start=$C000,size=$100;}SEGMENTS{CODE:load=M,type=ro;}"); subprocess.run(["ld65", "-C", T + "/c.cfg", "-o", T + "/a", T + "/a.o"], check=True); s = open(T + "/a", "rb").read(); m[0xC000:0xC000 + len(s)] = s; V = int(sys.argv[3], 16) if len(sys.argv) > 3 else 0x244; m[0xC0F0:0xC0F2] = bytes([V & 255, V >> 8])
+open(T + "/p", "wb").write(b"sim65\x02\x00" + bytes([sp, 0, 4, 0, 4]) + bytes(m[0x400:0xFFC0])); r = subprocess.run(["sim65", "-x", "30000000", T + "/p"], capture_output=True); assert r.returncode == 0 and len(r.stdout) == 0x2000, (r.returncode, len(r.stdout), r.stderr); s = r.stdout
+assert s[0xBFDF - 0xA000] == 30, "falta el paso a alta resolucion"; open(sys.argv[2], "wb").write(s[:8000] + s[0x1F68:0x1FE0]); print("llega al menu; pila del C en", sp)

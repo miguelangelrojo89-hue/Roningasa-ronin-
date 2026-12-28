@@ -15,6 +15,8 @@ Y otra para **MSX**, en un cartucho de 32 K: está en [`msx/`](msx/README.md).
 
 Y otra para **Commodore 64**, con música y efectos hechos a medida para el SID: está en [`c64/`](c64/README.md).
 
+Y otra para **Oric-1** de 48 K y **Oric Atmos**, con música durante la partida: está en [`oric/`](oric/README.md).
+
 ## Contenido
 
 ```
