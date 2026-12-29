@@ -18,3 +18,4 @@ M  musica si o no       Tambien con el mando
 Los 19 niveles. El Shogun todavia no esta.
 Version 3: no usa la memoria de $8000 en adelante, que en la MiSTer se veia mal.
 En el menu tiene que poner V3, abajo a la derecha.
+Probada en una MiSTer: carga y se ve bien.

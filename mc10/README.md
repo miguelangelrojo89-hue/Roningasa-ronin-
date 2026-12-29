@@ -6,7 +6,7 @@ El juego del QL, rehecho para el núcleo [AliceMC10](https://github.com/MiSTer-d
 
 Las capturas están dibujadas en un PC con la memoria de pantalla que deja el programa y los colores del núcleo; no son fotos.
 
-En una MiSTer carga y arranca. Las dos primeras versiones se veían mal allí, siempre en lo que estaba guardado de $8000 en adelante; la tercera (pone V3 en el menú) no usa esa zona, y falta confirmarla. No se ha probado en una máquina de verdad.
+En una MiSTer carga y arranca. Las dos primeras versiones se veían mal allí, siempre en lo que estaba guardado de $8000 en adelante; la tercera (pone V3 en el menú) no usa esa zona y allí se ve bien. No se ha probado en una máquina de verdad.
 
 ## Cargar en la MiSTer
 
