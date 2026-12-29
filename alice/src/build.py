@@ -53,6 +53,9 @@ def k7(b, nom, ini):
     o = bloque(0, nom.encode().ljust(8)[:8] + bytes((2, 0, 0)) + struct.pack(">HH", ini, ini))
     for i in range(0, len(b), 255): o += bloque(1, b[i:i + 255])
     return o + bloque(255, b"")
+def c10(k):
+    """la misma cinta con las guias puestas: 128 veces $55 delante del nombre y delante de los datos"""
+    n = k[3] + 6; return b"\x55" * 128 + k[:n] + b"\x55" * 128 + k[n:]
 def onda(b, nom, ini, hz=44100):
     """la misma cinta en sonido: un 1 es una onda corta y un 0 una larga, primero el bit bajo"""
     uno = bytes([240] * 10 + [16] * 10); cero = bytes([240] * 20 + [16] * 20); oc = [b"".join(uno if v >> i & 1 else cero for i in range(8)) for v in range(256)]
@@ -64,4 +67,4 @@ def onda(b, nom, ini, hz=44100):
     o.append(bytes([128]) * hz); d = b"".join(o); return b"RIFF" + struct.pack("<I", 36 + len(d)) + b"WAVEfmt " + struct.pack("<IHHIIHH", 16, 1, 1, hz, hz, 1, 8) + b"data" + struct.pack("<I", len(d)) + d
 if __name__ == "__main__":
     m, s, t = ensambla(); fin = max(m) + 1; assert min(m) == INI; b = bytes(m.get(a, 0) for a in range(INI, fin)); print("%d octetos, de $%04X a $%04X; quedan %d" % (len(b), INI, fin, TOPE - fin)); assert fin <= TOPE
-    d = os.path.join(AQ, ".."); open(os.path.join(d, "ronin_alice32.k7"), "wb").write(k7(b, "RONIN", INI)); w = onda(b, "RONIN", INI); open(os.path.join(d, "ronin_alice32.wav"), "wb").write(w); print("cinta de %d segundos" % (len(w) // 44100))
+    d = os.path.join(AQ, ".."); open(os.path.join(d, "ronin_alice32.k7"), "wb").write(k7(b, "RONIN", INI)); open(os.path.join(d, "ronin_alice32.c10"), "wb").write(c10(k7(b, "RONIN", INI))); w = onda(b, "RONIN", INI); open(os.path.join(d, "ronin_alice32.wav"), "wb").write(w); print("cinta de %d segundos" % (len(w) // 44100))

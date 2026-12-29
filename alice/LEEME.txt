@@ -1,7 +1,11 @@
 EL RONINGASA RONIN - PRUEBA PARA EL MATRA ALICE 32 SIN AMPLIAR (8 K)
 
 ronin_alice32.k7   cinta para emulador (DCAlice)
+ronin_alice32.c10  la misma cinta para emuladores que piden .c10 (MAME)
 ronin_alice32.wav  la misma cinta en sonido, para un Alice de verdad
+
+Es solo para el Alice 32. En el Alice de 4 K y en el nucleo de MiSTer, que
+imita ese modelo, no funciona: llevan otro chip de video.
 
 Cargar:   CLOADM   y al terminar   EXEC 13312
 

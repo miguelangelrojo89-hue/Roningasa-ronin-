@@ -10,7 +10,7 @@ Las capturas están dibujadas en un PC con lo que el programa manda al chip de v
 
 ## Cargar
 
-Con `ronin_alice32.k7` en un emulador (DCAlice), o con `ronin_alice32.wav` por la entrada de casete:
+Con `ronin_alice32.k7` en un emulador (DCAlice), `ronin_alice32.c10` si pide ese formato (MAME), o con `ronin_alice32.wav` por la entrada de casete:
 
 ```
 CLOADM
@@ -23,6 +23,8 @@ EXEC 13312
 ```
 
 La cinta tarda unos 45 segundos. Para salir del juego hay que apagar o pulsar RESET.
+
+Es solo para el Alice 32. En el Alice de 4 K, y en el [núcleo de MiSTer](https://github.com/MiSTer-devel/AliceMC10_MiSTer), que imita ese modelo, no funciona: llevan otro chip de vídeo (MC6847).
 
 ## Controles
 
