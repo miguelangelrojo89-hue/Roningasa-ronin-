@@ -6,7 +6,7 @@ El juego del QL, rehecho para el núcleo [AliceMC10](https://github.com/MiSTer-d
 
 Las capturas están dibujadas en un PC con la memoria de pantalla que deja el programa y los colores del núcleo; no son fotos.
 
-**No se ha probado todavía en una MiSTer ni en una máquina de verdad.**
+**No se ha probado todavía en una MiSTer ni en una máquina de verdad.** El programa sí se ha ejecutado, en simulación, sobre el procesador del núcleo.
 
 ## Cargar en la MiSTer
 
@@ -18,6 +18,8 @@ Las capturas están dibujadas en un PC con la memoria de pantalla que deja el pr
 6. Cuando vuelva a salir `OK`, escribe `EXEC` y pulsa Intro.
 
 Si hay que repetir la carga, elige antes **Tape Rewind**. Si `EXEC` solo no arranca, prueba `EXEC 20480`.
+
+Si no funciona, carga del mismo modo `prueba_mister.c10`, que tarda unos segundos y cabe en 4 K: dice si la cinta entra, si está la ampliación, cómo responde el teclado y si se ve el modo gráfico del juego.
 
 ## Controles
 

@@ -9,6 +9,8 @@ EL RONINGASA RONIN - ALICE DE LA MISTER (nucleo AliceMC10) CON 16 K MAS
 
 Para repetir la carga, antes Tape Rewind. Si EXEC no arranca: EXEC 20480
 
+Si no funciona, carga igual prueba_mister.c10: dice que es lo que falla.
+
 Q  saltar y subir       A  agacharse y bajar
 O y P  moverse          Espacio  lanzar estrella y empezar
 M  musica si o no       Tambien con el mando
