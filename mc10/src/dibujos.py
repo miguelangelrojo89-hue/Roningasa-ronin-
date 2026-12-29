@@ -24,25 +24,25 @@ CAS = [
  ("cartel0", s("YYYG Y... YY.. Y... YYYG ....")), ("cartel1", s(".GYY G..Y G..Y G..Y .GYY ....")), ("cartel2", s("YGGG ..G. ..G. ..G. Y.G. ....")),
  ("poste", s(".GG. .GG. .GG. .GG. .GG. .GG.")), ("pinchos", s(".... .... Y.Y. R.R. RRRR RRRR")), ("ladrillo", s("cccc ccc. .... c.cc c.cc ....")),
  ("roca", s(".GG. GGYG GGGG GYGG GGGG .GG.")), ("col1", s("GGGG .YY. .YY. .YY. .YY. GGGG")), ("colA", s("GGGG .YY. .YY. .YY. .YY. .YY.")), ("colM", [".YY."] * 6), ("colB", s(".YY. .YY. .YY. .YY. .YY. GGGG")),
- ("bambu", s(".GG. .GG. .YY. .GG. .GG. .GG."))]
+ ("bambu", s(".GG. .GG. .YY. .GG. .GG. .GG.")), ("margen", ["GGGG"] * 6)]
 ESTR = (s(".Y.. YYY. .Y.."), s("Y.Y. .Y.. Y.Y."))
 FUENTE = {" ": "...............", "A": ".#.#.####.##.#", "0": "####.##.##.####", "1": ".#.##..#..#.###", "2": "##...#.#.#..###", "3": "##...#.#...###.", "4": "#.##.####..#..#", "5": "####..##...###.", "6": ".###..####.####", "7": "###..#.#..#..#.", "8": "####.#####.####", "9": "####.####..###.",
  "A": ".#.#.#####.##.#", "B": "##.#.###.#.###.", "C": ".###..#..#...##", "D": "##.#.##.##.###.", "E": "####..##.#..###", "F": "####..##.#..#..", "G": ".###..#.##.#.##", "H": "#.##.#####.##.#", "I": "###.#..#..#.###", "J": "..#..#..##.#.#.", "K": "#.##.###.#.##.#", "L": "#..#..#..#..###", "M": "#.########.##.#",
  "N": "##.#.##.##.##.#", "O": "####.##.##.####", "P": "##.#.###.#..#..", "Q": ".#.#.##.###..##", "R": "##.#.###.#.##.#", "S": ".###...#...###.", "T": "###.#..#..#..#.", "U": "#.##.##.##.####", "V": "#.##.##.##.#.#.", "W": "#.##.##.#####.#", "X": "#.##.#.#.#.##.#", "Y": "#.##.#.#..#..#.", "Z": "###..#.#.#..###", ":": "....#.....#....", "-": "......###......"}
 def octeto(t): return sum(COL[c] << (6 - 2 * i) for i, c in enumerate(t))
 def casilla(a, c="R"): assert len(a) == 6 and all(len(l) == 4 for l in a), a; return bytes(octeto(l.replace("c", c)) for l in a)
-def corrida(a, d):
-    """tres octetos por linea, cada uno con su mascara delante (1 = se ve el fondo)"""
+def corrida(a, d, n=3):
+    """n octetos por linea, cada uno con su mascara delante (1 = se ve el fondo)"""
     o = bytearray()
     for l in a:
         l = ("." * d + l).ljust(12, ".")
-        for i in (0, 4, 8): q = l[i:i + 4]; m = sum(3 << (6 - 2 * j) for j, c in enumerate(q) if c == "."); o += bytes((m, octeto(q) & ~m & 255))
+        for i in range(0, 4 * n, 4): q = l[i:i + 4]; m = sum(3 << (6 - 2 * j) for j, c in enumerate(q) if c == "."); o += bytes((m, octeto(q) & ~m & 255))
     return bytes(o)
-def figuras():
+def figuras(d):
     o = b""
     for k in ORDEN:
         a = P[k]; assert len(a) == 10 and all(len(l) == 8 for l in a), k
-        for b in (a, [l[::-1] for l in a]): o += corrida(b, 0) + corrida(b, 2)
+        for b in (a, [l[::-1] for l in a]): o += corrida(b, d, 3 if d else 2)
     return o
 def estrellas(): return b"".join(corrida(a, d) for a in ESTR for d in (0, 2))
 def fuente():

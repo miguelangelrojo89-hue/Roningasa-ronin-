@@ -2,7 +2,7 @@
 prueba.py SIMULADOR CARPETA [pasos]  |  ... foto NIVEL PASOS [x: a la puerta cada 512]  |  ... medir  |  ... sonido NIVEL PASOS"""
 import os, subprocess, sys
 AQ = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, AQ + "/../src"); import build as B
-SIM, T = sys.argv[1], os.path.abspath(sys.argv[2]); os.makedirs(T, exist_ok=True); COLA = 3072 + 480 + 5760
+SIM, T = sys.argv[1], os.path.abspath(sys.argv[2]); os.makedirs(T, exist_ok=True); COLA = 3072 + 480 + 2880
 def haz(nom, n0, pasos, salta, modo=1):
     m, t = B.ensambla(modo, "NPASOS = %d\nSALTA = %d\n" % (pasos, salta) + open(AQ + "/apuntes.s").read(), nom, n0); d = T + "/" + nom; os.makedirs(d, exist_ok=True); o = []; k = sorted(m); i = 0
     while i < len(k):

@@ -6,7 +6,7 @@ El juego del QL, rehecho para el núcleo [AliceMC10](https://github.com/MiSTer-d
 
 Las capturas están dibujadas en un PC con la memoria de pantalla que deja el programa y los colores del núcleo; no son fotos.
 
-En una MiSTer carga y arranca. La primera versión dejaba manchas de color al paso del ronin; esta reparte la memoria de otra forma para evitarlo, y falta confirmarlo allí. No se ha probado en una máquina de verdad.
+En una MiSTer carga y arranca. Las dos primeras versiones se veían mal allí, siempre en lo que estaba guardado de $8000 en adelante; la tercera (pone V3 en el menú) no usa esa zona, y falta confirmarla. No se ha probado en una máquina de verdad.
 
 ## Cargar en la MiSTer
 
@@ -23,7 +23,7 @@ Si no funciona, carga del mismo modo `prueba_mister.c10`, que tarda unos segundo
 
 ## En un Alice de 4 K de verdad
 
-`descargas/roningasa_ronin_alice4k_mcx128.zip` trae las cintas en sonido, con A y Q cambiadas por su teclado AZERTY. Hace falta memoria de $5000 a $8FFF; la ampliación [MCX128](https://github.com/Danjovic/MCX128_25) la da. Sus registros ($BF00-$BF7F) caen donde se lee el mando: el juego lo detecta y no hace caso al mando. Sin probar todavía en la máquina. El Alice 32 y el 90 llevan otro chip de vídeo y no sirven. Las instrucciones están en [LEEME_ALICE.txt](LEEME_ALICE.txt).
+`descargas/roningasa_ronin_alice4k_mcx128.zip` trae las cintas en sonido, con A y Q cambiadas por su teclado AZERTY. Hace falta memoria de $5000 a $7FFF; la ampliación [MCX128](https://github.com/Danjovic/MCX128_25) la da. Sus registros ($BF00-$BF7F) caen donde se lee el mando: el juego lo detecta y no hace caso al mando. Sin probar todavía en la máquina. El Alice 32 y el 90 llevan otro chip de vídeo y no sirven. Las instrucciones están en [LEEME_ALICE.txt](LEEME_ALICE.txt).
 
 ## Controles
 
@@ -40,7 +40,7 @@ Si no funciona, carga del mismo modo `prueba_mister.c10`, que tarda unos segundo
 
 - 128 × 96 puntos en verde, amarillo, azul y rojo (modo CG3 del MC6847). El margen verde lo pone el chip.
 - Las reglas son las del QL, paso a paso, con el mismo código que la versión del [Alice 32](../alice/README.md). Se dibuja 25 veces por segundo.
-- El fondo y la copia con los personajes van en la ampliación, en líneas alternas, y a la pantalla solo se lleva lo que cambia.
+- Todo cabe entre $4000 y $7FFF. La copia de la pantalla con los personajes va en la ampliación, el fondo se rehace con las casillas del nivel y a la pantalla solo se lleva lo que cambia.
 - No usa interrupciones: en el núcleo, el aviso del reloj del procesador dura un ciclo y casi siempre se pierde. El programa mira el reloj a menudo y mueve el altavoz cuando toca, así que las notas tiemblan un poco.
 - El teclado se lee comparándolo con lo que contesta sin pulsar nada, porque el núcleo parece devolverlo al revés que la máquina de verdad.
 

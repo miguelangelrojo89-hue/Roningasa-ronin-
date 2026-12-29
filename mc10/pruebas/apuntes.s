@@ -144,7 +144,7 @@ S_FIN   ldx #PANT
         ldd #480
         db $CD,1
         ldx #BUF
-        ldd #5760
+        ldd #2880
         db $CD,1
         ldd #0
         wai

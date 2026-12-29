@@ -13,7 +13,7 @@ PALANCA = $BF30
 ALTAVOZ = $BFFF                 ; bit 7 el altavoz y bits 2-6 el modo del MC6847
 MODO    = $24                   ; 128 x 96 en verde, amarillo, azul y rojo
 PANT    = $4000                 ; 96 lineas de 32
-G       = $4C00                 ; el nivel: 15 filas de 32 casillas
+G       = $4C20                 ; el nivel: 15 filas de 32 casillas. Las cuatro ultimas de cada fila (y de otra que hay delante) son el margen de los lados
 AZUL    = $AA
 ; ---------- casillas ----------
 B_CUERDA = 1
@@ -111,22 +111,12 @@ ESTR    = $4E60                 ; 8 de 8: on y xf(2) d
 OBJ     = $4EA0                 ; 17 de 10: lo de antes (y, octeto, lineas), lo de ahora (igual), figura(2), figura de antes(2). Ronin, 6 guardias, 8 estrellas y 2 casillas cambiadas
 CIFRAS  = $4F4A                 ; 6
 FINRAM  = G+480
-BUF     = $6980                 ; 90 lineas de 64, hasta $8000: 32 de fondo y 32 de fondo con personajes. De $8000 en adelante no se escribe durante el juego:
-                                ; ahi la ampliacion pisa las direcciones del registro de video ($8000-$BFFF) y podria colarse algun cambio de modo o de color
+BUF     = $74C0                 ; 90 lineas de 32, hasta $8000: el fondo con los personajes. De $8000 a $8FFF no se lee ni se escribe nada: en la MiSTer lo que
+                                ; habia ahi salia estropeado (la copia del fondo en la version 1, las letras y los textos en la 2)
 
         * = $5000
 ; ============================================================ arranque
 INICIO  sei
-        IF SIM
-        ELSE
-        lds #FINCOD-1           ; la cinta trae detras del codigo lo que va en $8000
-        ldx #SEG
-IN9     pula
-        staa 0,x
-        inx
-        cpx #FINSEG
-        bne IN9
-        ENDC
         lds #$4FFF
         ldx #$80
 IN0     clr 0,x
@@ -139,7 +129,9 @@ IN0     clr 0,x
         stx rs
         ldaa #1
         staa mus
-MENU    jsr LIMPIA
+MENU    ldx #G-32               ; sin nivel detras
+        jsr VACIAG
+        jsr LIMPIA
         ldx #T_MENU
         jsr TEXTOS
         clr tem
@@ -439,7 +431,7 @@ CASI    cmpa #28
         ldab #32
         mul
         orab ax
-        adda #G>>8
+        addd #G
         std ptr
         ldx ptr
         ldaa 0,x
@@ -1250,7 +1242,7 @@ LI1     std 0,x
 LI2     std 0,x
         inx
         inx
-        cpx #BUF+5760
+        cpx #BUF+2880
         bne LI2
         ldx #OBJ
 LI3     clr 0,x
@@ -1371,65 +1363,61 @@ TINTA   tab
         rts
 EXP3    db $00,$0C,$30,$3C,$C0,$CC,$F0,$FC
 EXP6    db $00,$00,$00,$F0,$0F,$00,$0F,$F0,$F0,$00,$F0,$F0,$FF,$00,$FF,$F0
-; la casilla de X, al fondo y a la copia
-PINTAC  stx ptr
-        ldab 0,x
-PINTAB  cmpb #B_LADRI           ; B: que casilla
-        bne PC1
-        clra
-        ldab suelo
-        addd #SUELOS
-        bra PC2
-PC1     ldaa #6
+; en la copia, tt casillas de la fila t1, desde el octeto t3
+FILA    ldaa t1
+        ldab #32
         mul
-        addd #CASILLAS
-PC2     subd #1
-        std pt2
-        ldd ptr
-        asld
-        asld
-        asld
-        anda #15
+        addd #G-2
+        addb t3
+        adca #0
+        std ori
+        ldaa t1
         ldab #192
         mul
-        asld
-        addd #BUF+2
-        std tmp
-        ldab ptr+1
-        andb #31
-        ldx tmp
-        abx
-PC3     sts pila                ; X: donde; pt2: el dibujo menos 1
+        addd #BUF
+        addb t3
+        adca #0
+        std dst
+        ldaa tt
+        staa lin
+        sts pila
+FL1     ldx ori
+        ldab 0,x
+        inx
+        stx ori
+        cmpb #B_LADRI
+        beq FL3
+        ldaa #6
+        mul
+        addd #CASILLAS-1
+FL2     std pt2
         lds pt2
-        ldab #64
+        ldx dst
         pula
         staa 0,x
-        staa 32,x
-        abx
         pula
-        staa 0,x
         staa 32,x
-        abx
         pula
-        staa 0,x
-        staa 32,x
-        abx
+        staa 64,x
         pula
-        staa 0,x
-        staa 32,x
-        abx
+        staa 96,x
         pula
-        staa 0,x
-        staa 32,x
-        abx
+        staa 128,x
         pula
-        staa 0,x
-        staa 32,x
+        staa 160,x
+        inx
+        stx dst
+        dec lin
+        bne FL1
         lds pila
-        rts
-; repinta la casilla de X y la apunta en la ficha B para que llegue a la pantalla
+        jmp SON
+FL3     clra
+        ldab suelo
+        addd #SUELOS-1
+        bra FL2
+; apunta en la ficha B que ha cambiado la casilla de X, para que se repinte y llegue a la pantalla
 CAMBIA  pshb
-        bsr PINTAC
+        stx ptr
         ldd ptr
         asld
         asld
@@ -1437,6 +1425,7 @@ CAMBIA  pshb
         anda #15
         ldab #6
         mul
+        subb #6                 ; G empieza una fila mas alla
         stab t4
         ldab ptr+1
         andb #31
@@ -1464,62 +1453,31 @@ PN1     cmpa #3
 PN2     ldab #6
         mul
         stab suelo
-        ldx #G
-PN3     jsr PINTAC
-        jsr SON
-        ldx ptr
-        inx
-        stx ptr
-        ldaa ptr+1
-        anda #31
-        cmpa #28
-        bne PN3
-        ldab #4
+        ldx #G-32               ; a los lados, bambu, y verde como el margen
+PN3     ldd #18*256+19
+        std 28,x
+        ldd #19*256+18
+        std 30,x
+        ldab #32
+        stab tt
         abx
         cpx #G+480
         bne PN3
-        ldd #CASILLAS+108-1     ; a los lados, bambu, y verde como el margen
-        std pt2
-        ldx #BUF
-PN5     stx ptr
-        inx
-        jsr PC3
-        ldx ptr
-        ldab #30
-        abx
-        jsr PC3
-        ldx ptr
-        ldaa #6
-PN6     clr 32,x
-        clr 63,x
-        clr 0,x
-        clr 31,x
-        ldab #64
-        abx
-        deca
-        bne PN6
-        cpx #BUF+5760
-        bne PN5
-        ldx #BUF+32             ; y a la pantalla
-        stx ori
-        ldx #PANT+192
+        clr t3
+        clr t1
+PN4     jsr FILA
+        inc t1
+        ldaa t1
+        cmpa #15
+        bne PN4
+        ldx #PANT+192           ; y a la pantalla
         sts pila
-PN7     ldd ori
-        subd #1
-        std pt2
-        lds pt2
-        ldaa #16
-        staa lin
-PN8     pula
+        lds #BUF-1
+PN7     pula
         pulb
         std 0,x
         inx
         inx
-        dec lin
-        bne PN8
-        ldd ori
-        addd #64
-        std ori
         cpx #PANT+3072
         bne PN7
         lds pila
@@ -1647,19 +1605,20 @@ FICHA   ldx sp
         lsrb
         stab 4,x
         anda #2
-        lsra
         staa t2
         ldab np
-        andb #$7F
-        aslb
-        aslb
-        orab t2
-        tst np
-        bpl FI1
-        orab #2
-FI1     ldaa #60
-        mul
-        addd #FIGURAS
+        aslb                    ; girada: la siguiente
+        adcb #0
+        ldaa #40
+        ldx #FIGURAS
+        tst t2
+        beq FI1
+        ldaa #60
+        ldx #FIG2
+FI1     mul
+        stx tmp
+        addd tmp
+        ldx sp
         std 6,x
         ldaa t1
         bpl FI2
@@ -1667,7 +1626,10 @@ FI1     ldaa #60
         cmpa #10
         bcc FI9
         ldab #6
-        mul
+        tst t2
+        bne FI3A
+        ldab #4
+FI3A    mul
         addd 6,x
         std 6,x
         clr 3,x
@@ -1689,7 +1651,7 @@ CUADRO  ldx #OBJ
 CU1     stx sp
         ldaa 2,x
         beq CU2
-        bsr REPONE
+        jsr REPONE
         jsr SON
 CU2     ldx sp
         ldab #10
@@ -1700,7 +1662,7 @@ CU2     ldx sp
 CU3     stx sp
         ldaa 5,x
         beq CU4
-        bsr PEGA
+        jsr PEGA
         jsr SON
 CU4     ldd sp
         subd #10
@@ -1725,7 +1687,7 @@ CU5     stx sp
         rts
 ; X = direccion en la copia de la linea A, octeto B
 SITIO   stab t4
-        ldab #64
+        ldab #32
         mul
         addd #BUF
         std ptr
@@ -1733,19 +1695,28 @@ SITIO   stab t4
         ldab t4
         abx
         rts
-REPONE  staa lin
-        ldd 0,x
-        jsr SITIO
-        ldd #64
-        std tmp
-RP1     ldd 0,x
-        std 32,x
-        ldd 2,x
-        std 34,x
-        ldab #64
-        abx
-        dec lin
-        bne RP1
+; repone las casillas que tapaba la ficha X, de A lineas. Pueden ser mas que lo tapado: luego se pone a todos otra vez
+REPONE  adda 0,x
+        deca
+        ldab #43                ; entre 6
+        mul
+        staa t2                 ; la ultima fila
+        ldaa 0,x
+        ldab #43
+        mul
+        staa t1                 ; la primera
+        ldaa 1,x
+        staa t3
+        ldd 8,x
+        subd #FIG2
+        ldaa #3
+        sbca #0                 ; las figuras estrechas, dos octetos
+        staa tt
+RP1     jsr FILA
+        inc t1
+        ldaa t1
+        cmpa t2
+        bls RP1
         rts
 PEGA    staa lin
         ldd 6,x
@@ -1755,22 +1726,27 @@ PEGA    staa lin
         jsr SITIO
         sts pila
         lds pt2
+        ldd pt2
+        subd #FIG2-1
+        ror doble               ; con acarreo, de dos octetos de ancho
 PG1A    pula                    ; mascara y dibujo
         pulb
-        anda 32,x
+        anda 0,x
         aba
-        staa 32,x
+        staa 0,x
         pula
         pulb
-        anda 33,x
+        anda 1,x
         aba
-        staa 33,x
+        staa 1,x
+        tst doble
+        bmi PG1B
         pula
         pulb
-        anda 34,x
+        anda 2,x
         aba
-        staa 34,x
-        ldab #64
+        staa 2,x
+PG1B    ldab #32
         abx
         dec lin
         beq PG1Z
@@ -1842,20 +1818,11 @@ LL8     bsr LL3
         ldaa 5,x
         bra LL1
 ; cuatro octetos de ancho y lin lineas, desde la linea A y el octeto B
-COPIA   std t3
-        jsr SITIO
-        ldab #32
-        abx
+COPIA   jsr SITIO
         stx ori
-        ldaa t3
-        ldab #32
-        mul
-        addd #PANT+192
+        ldd ori
+        addd #PANT+192-BUF
         std dst
-        ldx dst
-        ldab t3+1
-        abx
-        stx dst
 CO1     ldx ori
         ldd 0,x
         std tmp
@@ -1868,7 +1835,6 @@ CO1     ldx ori
         abx
         stx dst
         ldx ori
-        ldab #64
         abx
         stx ori
         dec lin
