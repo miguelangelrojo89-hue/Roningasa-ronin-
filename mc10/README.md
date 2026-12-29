@@ -4,6 +4,8 @@ El juego del QL, rehecho para el núcleo [AliceMC10](https://github.com/MiSTer-d
 
 ![Capturas](capturas.png)
 
+El [manual en PDF](manual/el_roningasa_ronin_alice_manual.pdf) cuenta la historia, los controles, cómo cargarlo y todos los niveles.
+
 Las capturas están dibujadas en un PC con la memoria de pantalla que deja el programa y los colores del núcleo; no son fotos.
 
 En una MiSTer carga y arranca. Las dos primeras versiones se veían mal allí, siempre en lo que estaba guardado de $8000 en adelante; desde la tercera no se usa esa zona, y allí se ve bien. La cuarta (pone V4 en el menú) añade el Shogun y falta probarla en la máquina. No se ha probado en una máquina de verdad.
@@ -47,4 +49,4 @@ Si no funciona, carga del mismo modo `prueba_mister.c10`, que tarda unos segundo
 
 ## Construir y probar
 
-Con `crasm` y Pillow: `python3 mc10/src/build.py`. `pruebas/prueba.py` compara el código, en el simulador de procesador de GDB, con las reglas del PC; `pruebas/ver.py` dibuja la pantalla y la repasa, y `pruebas/oir.py` saca el sonido.
+Con `crasm` y Pillow: `python3 mc10/src/build.py`. `pruebas/prueba.py` compara el código, en el simulador de procesador de GDB, con las reglas del PC; `pruebas/ver.py` dibuja la pantalla y la repasa, y `pruebas/oir.py` saca el sonido. El manual se hace con `manual/imagenes.py` y `manual/manual.py`.

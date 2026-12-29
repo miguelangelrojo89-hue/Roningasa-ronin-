@@ -57,7 +57,13 @@ S_AZAR  ldx rs                  ; el azar del juego, prestado
         stx rs
         ldd S_AZ
         rts
-S_TECLA ldx S_NT
+S_TECLA nop
+        IF SIM&16
+        ldaa S_YA
+        beq S_TE
+        jmp S_FIN
+        ENDC
+S_TE    ldx S_NT
         cpx #30
         bcc S_TE1
         inx
@@ -96,7 +102,24 @@ S_TE3   dec S_DUR
 S_TE4   staa k
         rts
 ; tras cada paso: apunta como queda todo
-S_PASO  ldx #$80
+S_YA    db 0
+S_PASO  nop
+        IF SIM&16               ; una escena para el manual: la lista de sitios y valores, y a pintar
+        ldx #S_ESC
+S_ES1   stx S_T
+        ldab 2,x
+        ldx 0,x
+        beq S_ES2
+        stab 0,x
+        ldx S_T
+        inx
+        inx
+        inx
+        bra S_ES1
+S_ES2   inc S_YA
+        rts
+        ENDC
+        ldx #$80
         IF SIM&1
         ldd #48
         db $CD,1

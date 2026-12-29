@@ -3,8 +3,8 @@ prueba.py SIMULADOR CARPETA [pasos]  |  ... foto NIVEL PASOS [x: a la puerta cad
 import os, subprocess, sys
 AQ = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, AQ + "/../src"); import build as B
 SIM, T = sys.argv[1], os.path.abspath(sys.argv[2]); os.makedirs(T, exist_ok=True); COLA = 3072 + 480 + 2880
-def haz(nom, n0, pasos, salta, modo=1):
-    m, t = B.ensambla(modo, "NPASOS = %d\nSALTA = %d\n" % (pasos, salta) + open(AQ + "/apuntes.s").read(), nom, n0); d = T + "/" + nom; os.makedirs(d, exist_ok=True); o = []; k = sorted(m); i = 0
+def haz(nom, n0, pasos, salta, modo=1, escena=()):
+    m, t = B.ensambla(modo, "NPASOS = %d\nSALTA = %d\n" % (pasos, salta) + open(AQ + "/apuntes.s").read() + "\nS_ESC   nop\n        * = S_ESC\n" + "".join("        dw %d\n        db %d\n" % (a, b & 255) for a, b in [*escena, (0, 0)]), nom, n0); d = T + "/" + nom; os.makedirs(d, exist_ok=True); o = []; k = sorted(m); i = 0
     while i < len(k):
         a = k[i]; b = [m[a]]; i += 1
         while i < len(k) and k[i] == a + len(b) and len(b) < 28: b.append(m[k[i]]); i += 1
