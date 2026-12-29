@@ -28,3 +28,6 @@ oric/src/sonido.inc
 alice/src/*.tmp.s
 alice/src/*.srec
 alice/ronin_alice32.wav
+mc10/src/*.tmp.s
+mc10/src/*.srec
+mc10/ronin_mister.wav

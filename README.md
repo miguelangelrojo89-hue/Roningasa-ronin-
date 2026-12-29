@@ -19,6 +19,8 @@ Y otra para **Oric-1** de 48 K y **Oric Atmos**, con música durante la partida:
 
 Hay además una prueba jugable, con once niveles, para el **Matra Alice 32** sin ampliar: está en [`alice/`](alice/README.md).
 
+Y otra para el **Alice de la MiSTer** (Alice de 4 K y Tandy MC-10 con 16 K más), con los 19 niveles: está en [`mc10/`](mc10/README.md).
+
 ## Contenido
 
 ```

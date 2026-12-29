@@ -1,0 +1,43 @@
+# El Roningasa Ronin para el Alice de la MiSTer (Alice de 4 K y Tandy MC-10)
+
+El juego del QL, rehecho para el núcleo [AliceMC10](https://github.com/MiSTer-devel/AliceMC10_MiSTer) de la MiSTer **con la ampliación de 16 K**: los 19 niveles, con música de una voz y efectos por el altavoz. El Shogun todavía no está.
+
+![Capturas](capturas.png)
+
+Las capturas están dibujadas en un PC con la memoria de pantalla que deja el programa y los colores del núcleo; no son fotos.
+
+**No se ha probado todavía en una MiSTer ni en una máquina de verdad.**
+
+## Cargar en la MiSTer
+
+1. Copia `ronin_mister.c10` a la carpeta de juegos del núcleo AliceMC10.
+2. En el menú del núcleo, pon **16k expansion: On** y elige **Reset and close OSD**.
+3. En el menú, **Tape Load** y elige el archivo.
+4. Escribe `CLOADM` y pulsa Intro.
+5. En el menú, **Tape Play/Pause**. Tarda alrededor de un minuto.
+6. Cuando vuelva a salir `OK`, escribe `EXEC` y pulsa Intro.
+
+Si hay que repetir la carga, elige antes **Tape Rewind**. Si `EXEC` solo no arranca, prueba `EXEC 20480`.
+
+## Controles
+
+| | Teclado | Mando |
+|---|---|---|
+| Moverse | O y P | A los lados |
+| Saltar, subir | Q | Arriba |
+| Agacharse, bajar | A | Abajo |
+| Lanzar estrella y empezar | Espacio | Botón |
+
+**M** pone o quita la música. Las flechas no sirven: el núcleo no las conecta. Para salir, Reset.
+
+## Cómo está hecho
+
+- 128 × 96 puntos en verde, amarillo, azul y rojo (modo CG3 del MC6847). El margen verde lo pone el chip.
+- Las reglas son las del QL, paso a paso, con el mismo código que la versión del [Alice 32](../alice/README.md). Se dibuja 25 veces por segundo.
+- El fondo y la copia con los personajes van en la ampliación, en líneas alternas, y a la pantalla solo se lleva lo que cambia.
+- No usa interrupciones: en el núcleo, el aviso del reloj del procesador dura un ciclo y casi siempre se pierde. El programa mira el reloj a menudo y mueve el altavoz cuando toca, así que las notas tiemblan un poco.
+- El teclado se lee comparándolo con lo que contesta sin pulsar nada, porque el núcleo parece devolverlo al revés que la máquina de verdad.
+
+## Construir y probar
+
+Con `crasm` y Pillow: `python3 mc10/src/build.py`. `pruebas/prueba.py` compara el código, en el simulador de procesador de GDB, con las reglas del PC; `pruebas/ver.py` dibuja la pantalla y la repasa, y `pruebas/oir.py` saca el sonido.
