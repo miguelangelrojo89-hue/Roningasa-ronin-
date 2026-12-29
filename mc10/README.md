@@ -6,14 +6,14 @@ El juego del QL, rehecho para el núcleo [AliceMC10](https://github.com/MiSTer-d
 
 Las capturas están dibujadas en un PC con la memoria de pantalla que deja el programa y los colores del núcleo; no son fotos.
 
-**No se ha probado todavía en una MiSTer ni en una máquina de verdad.** El programa sí se ha ejecutado, en simulación, sobre el procesador del núcleo.
+En una MiSTer carga y arranca. La primera versión dejaba manchas de color al paso del ronin; esta reparte la memoria de otra forma para evitarlo, y falta confirmarlo allí. No se ha probado en una máquina de verdad.
 
 ## Cargar en la MiSTer
 
 1. Copia `ronin_mister.c10` a la carpeta de juegos del núcleo AliceMC10.
 2. En el menú del núcleo, pon **16k expansion: On** y elige **Reset and close OSD**.
 3. En el menú, **Tape Load** y elige el archivo.
-4. Escribe `CLOADM` y pulsa Intro.
+4. Escribe `CLOADM` (con la M; `CLOAD` no vale) y pulsa Intro.
 5. En el menú, **Tape Play/Pause**. Tarda alrededor de un minuto.
 6. Cuando vuelva a salir `OK`, escribe `EXEC` y pulsa Intro.
 

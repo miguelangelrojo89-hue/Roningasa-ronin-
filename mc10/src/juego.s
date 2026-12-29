@@ -111,11 +111,22 @@ ESTR    = $4E60                 ; 8 de 8: on y xf(2) d
 OBJ     = $4EA0                 ; 17 de 10: lo de antes (y, octeto, lineas), lo de ahora (igual), figura(2), figura de antes(2). Ronin, 6 guardias, 8 estrellas y 2 casillas cambiadas
 CIFRAS  = $4F4A                 ; 6
 FINRAM  = G+480
-BUF     = $7980                 ; 90 lineas de 64: 32 de fondo y 32 de fondo con personajes
+BUF     = $6980                 ; 90 lineas de 64, hasta $8000: 32 de fondo y 32 de fondo con personajes. De $8000 en adelante no se escribe durante el juego:
+                                ; ahi la ampliacion pisa las direcciones del registro de video ($8000-$BFFF) y podria colarse algun cambio de modo o de color
 
         * = $5000
 ; ============================================================ arranque
 INICIO  sei
+        IF SIM
+        ELSE
+        lds #FINCOD-1           ; la cinta trae detras del codigo lo que va en $8000
+        ldx #SEG
+IN9     pula
+        staa 0,x
+        inx
+        cpx #FINSEG
+        bne IN9
+        ENDC
         lds #$4FFF
         ldx #$80
 IN0     clr 0,x
@@ -2132,4 +2143,3 @@ PE4     ldab #10
         bne PE1
         rts
         include "datos.inc"
-FINCOD  db 0
