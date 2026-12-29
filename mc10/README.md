@@ -1,12 +1,12 @@
 # El Roningasa Ronin para el Alice de la MiSTer (Alice de 4 K y Tandy MC-10)
 
-El juego del QL, rehecho para el núcleo [AliceMC10](https://github.com/MiSTer-devel/AliceMC10_MiSTer) de la MiSTer **con la ampliación de 16 K**: los 19 niveles, con música de una voz y efectos por el altavoz. El Shogun todavía no está.
+El juego del QL, rehecho para el núcleo [AliceMC10](https://github.com/MiSTer-devel/AliceMC10_MiSTer) de la MiSTer **con la ampliación de 16 K**: los 19 niveles y el combate final con el Shogun, con música de una voz y efectos por el altavoz.
 
 ![Capturas](capturas.png)
 
 Las capturas están dibujadas en un PC con la memoria de pantalla que deja el programa y los colores del núcleo; no son fotos.
 
-En una MiSTer carga y arranca. Las dos primeras versiones se veían mal allí, siempre en lo que estaba guardado de $8000 en adelante; la tercera (pone V3 en el menú) no usa esa zona y allí se ve bien. No se ha probado en una máquina de verdad.
+En una MiSTer carga y arranca. Las dos primeras versiones se veían mal allí, siempre en lo que estaba guardado de $8000 en adelante; desde la tercera no se usa esa zona, y allí se ve bien. La cuarta (pone V4 en el menú) añade el Shogun y falta probarla en la máquina. No se ha probado en una máquina de verdad.
 
 ## Cargar en la MiSTer
 
@@ -23,7 +23,7 @@ Si no funciona, carga del mismo modo `prueba_mister.c10`, que tarda unos segundo
 
 ## En un Alice de 4 K de verdad
 
-`descargas/roningasa_ronin_alice4k_mcx128.zip` trae las cintas en sonido, con A y Q cambiadas por su teclado AZERTY. Hace falta memoria de $5000 a $7FFF; la ampliación [MCX128](https://github.com/Danjovic/MCX128_25) la da. Sus registros ($BF00-$BF7F) caen donde se lee el mando: el juego lo detecta y no hace caso al mando. Sin probar todavía en la máquina. El Alice 32 y el 90 llevan otro chip de vídeo y no sirven. Las instrucciones están en [LEEME_ALICE.txt](LEEME_ALICE.txt).
+`descargas/roningasa_ronin_alice4k_mcx128.zip` trae las cintas en sonido, con los controles puestos para su teclado AZERTY. Hace falta memoria de $5000 a $7FFF; la ampliación [MCX128](https://github.com/Danjovic/MCX128_25) la da. Sus registros ($BF00-$BF7F) caen donde se lee el mando: el juego lo detecta y no hace caso al mando. Sin probar todavía en la máquina. El Alice 32 y el 90 llevan otro chip de vídeo y no sirven. Las instrucciones están en [LEEME_ALICE.txt](LEEME_ALICE.txt).
 
 ## Controles
 
@@ -41,6 +41,7 @@ Si no funciona, carga del mismo modo `prueba_mister.c10`, que tarda unos segundo
 - 128 × 96 puntos en verde, amarillo, azul y rojo (modo CG3 del MC6847). El margen verde lo pone el chip.
 - Las reglas son las del QL, paso a paso, con el mismo código que la versión del [Alice 32](../alice/README.md). Se dibuja 25 veces por segundo.
 - Todo cabe entre $4000 y $7FFF. La copia de la pantalla con los personajes va en la ampliación, el fondo se rehace con las casillas del nivel y a la pantalla solo se lleva lo que cambia.
+- Los personajes se guardan sin desplazar y se corren medio octeto al dibujarlos. Así cabe el Shogun.
 - No usa interrupciones: en el núcleo, el aviso del reloj del procesador dura un ciclo y casi siempre se pierde. El programa mira el reloj a menudo y mueve el altavoz cuando toca, así que las notas tiemblan un poco.
 - El teclado se lee comparándolo con lo que contesta sin pulsar nada, porque el núcleo parece devolverlo al revés que la máquina de verdad.
 

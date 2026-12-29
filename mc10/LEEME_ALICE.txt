@@ -22,5 +22,5 @@ O y P  moverse          Espacio  lanzar estrella y empezar
 M  musica si o no
 
 Los .c10 son las mismas cintas, por si usas un aparato que los lea.
-Los 19 niveles. El Shogun todavia no esta.
+Los 19 niveles y el combate final con el Shogun.
 Todavia no se ha probado en un Alice de verdad.

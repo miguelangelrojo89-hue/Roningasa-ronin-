@@ -1,6 +1,6 @@
 EL RONINGASA RONIN - ALICE DE LA MISTER (nucleo AliceMC10) CON 16 K MAS
 
-1. Copia ronin_mister_v3.c10 a la carpeta de juegos del nucleo.
+1. Copia ronin_mister_v4.c10 a la carpeta de juegos del nucleo.
 2. En el menu del nucleo: 16k expansion: On, y luego Reset and close OSD.
 3. Tape Load, y elige el archivo.
 4. Escribe CLOADM (con la M; CLOAD no vale) y pulsa Intro.
@@ -15,7 +15,7 @@ Q  saltar y subir       A  agacharse y bajar
 O y P  moverse          Espacio  lanzar estrella y empezar
 M  musica si o no       Tambien con el mando
 
-Los 19 niveles. El Shogun todavia no esta.
-Version 3: no usa la memoria de $8000 en adelante, que en la MiSTer se veia mal.
-En el menu tiene que poner V3, abajo a la derecha.
-Probada en una MiSTer: carga y se ve bien.
+Los 19 niveles y el combate final con el Shogun.
+Desde la version 3 no usa la memoria de $8000 en adelante, que en la MiSTer se veia mal.
+En el menu tiene que poner V4, abajo a la derecha.
+La version 3 esta probada en una MiSTer; la 4, que anade el Shogun, todavia no.

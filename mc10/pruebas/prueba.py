@@ -16,13 +16,13 @@ if __name__ == "__main__":
     if q in ("foto", "sonido"):
         n, p = int(sys.argv[4]), int(sys.argv[5]); d = haz("%s%d_%d" % (q[0], n, p), n - 1, p, int(len(sys.argv) > 6), 1 if q == "foto" else 4); corre(d).wait(); print(d, os.path.getsize(d + "/sal"), open(d + "/log").read()[-300:]); sys.exit()
     if q == "medir":
-        r = [(n, haz("m%d" % n, n, 3000, 0, 2)) for n in range(0, 19, 2)]; r = [(n, d, corre(d)) for n, d in r]
+        r = [(n, haz("m%d" % n, n, 3000, 0, 2)) for n in range(1, 20, 2)]; r = [(n, d, corre(d)) for n, d in r]
         for n, d, p in r: p.wait(); z = open(d + "/sal", "rb").read()[:-COLA]; c = [z[i] << 8 | z[i + 1] for i in range(0, len(z), 2)][34:]; print("nivel %2d: %4d cuadros, media %5d ciclos, el peor %5d; se pasan de 40000: %d" % (n + 1, len(c), sum(c) // len(c), max(c), sum(x > 40000 for x in c)))
         sys.exit()
     pasos = int(q)
     if not os.path.exists(T + "/orig"): subprocess.run([sys.executable, "-B", AQ + "/../../oric/pruebas/pc.py", T + "/orig"], check=True)
-    subprocess.run(["gcc", "-O1", "-g", "-w", "-include", "string.h", "-I" + T + "/orig.d", AQ + "/../../alice/pruebas/pc.c", "-o", T + "/pc"], check=True); mal = 0
-    r = [(n, haz("n%d" % n, n, pasos, 1)) for n in range(0, 19, 3)]; r = [(n, d, corre(d)) for n, d in r]
+    subprocess.run(["gcc", "-O1", "-g", "-w", "-include", "string.h", "-DJEFE", "-I" + T + "/orig.d", AQ + "/../../alice/pruebas/pc.c", "-o", T + "/pc"], check=True); mal = 0
+    r = [(n, haz("n%d" % n, n, pasos, 1)) for n in [*range(0, 19, 3), 19]]; r = [(n, d, corre(d)) for n, d in r]
     for n, d, p in r:
         try: p.wait(100)
         except subprocess.TimeoutExpired: p.kill(); print("nivel %d: se queda colgado" % (n + 1))

@@ -105,8 +105,27 @@ suelo   = $F0
 dst     = $F1                   ; 2
 ori     = $F3                   ; 2
 doble   = $F5
+bhp     = $BE                   ; el Shogun: vida, fase, estado y cuentas
+bphase  = $BF
+bst     = $C0
+bt1     = $C1
+bjt     = $C2
+bjf     = $C3
+batk    = $C6
+bq      = $C7
+bqt     = $C8
+bmvc    = $C9
+bwalk   = $CA
+bflash  = $CB
+bkind   = $CC
+bx0     = $CD
+bdir    = $F6
+btx     = $F7
+boss    = $F8
+tru     = $F9                   ; por donde va el truco (12, puesto)
+trt     = $FA
 ; ---------- fichas en RAM ----------
-ENEM    = $4E00                 ; 6 de 16: x y sx sy cd dead paso face dir mx my
+ENEM    = $4E00                 ; 6 de 16: x y sx sy cd dead paso face dir mx my. Con el Shogun, 4 ondas: on clase xf(2) d
 ESTR    = $4E60                 ; 8 de 8: on y xf(2) d
 OBJ     = $4EA0                 ; 17 de 10: lo de antes (y, octeto, lineas), lo de ahora (igual), figura(2), figura de antes(2). Ronin, 6 guardias, 8 estrellas y 2 casillas cambiadas
 CIFRAS  = $4F4A                 ; 6
@@ -121,7 +140,7 @@ INICIO  sei
         ldx #$80
 IN0     clr 0,x
         inx
-        cpx #$F8
+        cpx #$100
         bne IN0
         ldaa #MODO
         staa ALTAVOZ
@@ -259,7 +278,8 @@ TE2     inx
         inx
         inx
         bra TE1
-TE3     ldaa #255
+TE3     bsr TRUCO
+        ldaa #255
         staa PORT1
         nop
         nop
@@ -296,6 +316,36 @@ TE6     ldaa k                  ; la M: musica si o no
 TE9     rts
 TABTEC  db $FD,4,4, $FD,1,128, $7F,2,2, $FE,4,16, $7F,8,64, $BF,8,1, $DF,2,8, 0
 TABPAL  db 4,128,2,16,64
+TRUCO   ldab tru
+        cmpb #12
+        beq TR3
+        ldx #TABTRU
+        abx
+        ldaa 0,x
+        staa PORT1
+        nop
+        nop
+        ldaa ALTAVOZ
+        eora repo
+        anda 1,x
+        beq TR2
+        incb
+        incb
+        stab tru
+        ldaa #40
+        staa trt
+        cmpb #12
+        bne TR3
+        ldaa hud
+        oraa #1
+        staa hud
+        ldaa #E_VIDA
+        jmp SUENA
+TR2     dec trt
+        bne TR3
+        clr tru
+TR3     rts
+TABTRU  db $FD,5, $7B,12, $DF,1, $FB,4, $EF,4, $FD,8
 
 ; ============================================================ sonido
 ; mueve el altavoz si ya toca. Gasta D; X no
@@ -476,8 +526,37 @@ CR0     ldx #ENEM
         jsr VACIAG_
         clr nen
         clr haskey
-        ldx #NIVELES
+        clr boss
         ldab lvl
+        cmpb #NNIV
+        bcs CR0B
+        inc boss                ; la arena: suelo y bambu a los lados
+        inc haskey
+        ldx #G
+CJ1     stx tmp
+        ldaa #B_LADRI
+        cpx #G+448
+        bcc CJ2
+        ldab tmp+1
+        andb #31
+        ldaa #B_BAMBU
+        cmpb #3
+        bcs CJ2
+        clra
+CJ2     staa 0,x
+        inx
+        cpx #G+480
+        bne CJ1
+        ldd #$050D
+        std p_x
+        std p_sx
+        ldd #$0A01
+        std bhp
+        clr bkind
+        jsr JREINI
+        jmp CS10
+CR0B    ldx #NIVELES
+        tstb
         beq CR2
 CR1     ldaa 0,x                ; busca el nivel: cada uno acaba en $E0
         inx
@@ -597,8 +676,9 @@ CS9     inx
         inc ay
         ldaa ay
         cmpa #15
-        bne CS1
-        ldaa #1
+        beq CS10
+        jmp CS1
+CS10    ldaa #1
         staa p_face
         clr p_air
         clr p_jl
@@ -608,7 +688,10 @@ CS9     inx
         clr p_mx
         clr p_my
         clr p_ja
-        clr state
+        ldaa boss
+        beq CS11
+        ldaa #3
+CS11    staa state
         ldaa #2
         staa nuevo
         rts
@@ -631,7 +714,26 @@ PA1     ldaa state
         bne PA5
         jsr BALAS
         jsr SON
-        inc fc
+        ldaa boss
+        beq PA1B
+        jsr JEFE
+        ldaa state
+        bne PA1B
+        ldaa bx0
+        asla
+        asla
+        asla
+        staa t1
+        adda #23
+        staa t2
+        jsr BTOP
+        staa t3
+        adda #35
+        staa t4
+        jsr TOCA
+        bcs PA1B
+        jsr MUERE
+PA1B    inc fc
         ldaa fc
         cmpa #4
         bcs PA2
@@ -647,7 +749,18 @@ PA2     inc ec
 PA3     ldaa k
         staa pk
         rts
-PA5     cmpa #1
+PA5     cmpa #3
+        bne PA5B
+        inc wc                  ; el cartel del Shogun
+        ldaa wc
+        cmpa #150
+        bcs PA3
+        clr wc
+        clr state
+        ldaa #2
+        staa nuevo
+        bra PA3
+PA5B    cmpa #1
         bne PA7
         inc wc
         ldaa wc
@@ -657,15 +770,7 @@ PA5     cmpa #1
         beq PA3
 PA6     clr wc
         inc lvl
-        ldaa lvl
-        cmpa #NNIV
-        bcs PA6B
-        ldaa #4
-        staa state
-        ldaa #1
-        staa nuevo
-        bra PA3
-PA6B    clra
+        clra
         jsr CARGA
         bra PA3
 PA7     ldaa wc
@@ -721,15 +826,20 @@ QU1     clr 9,x
         cpx #ENEM+96
         bne QU1
         rts
-MUERE   ldaa state
+MUERE   ldaa tru
+        cmpa #12
+        beq QUF
+MUERE2  ldaa state
         bne QUF
         ldaa #E_MUERTE
         jsr SUENA
         ldaa hud
         oraa #1
         staa hud
+        ldaa tru
+        cmpa #12
+        beq MU1
         dec lives
-        ldaa lives
         bgt MU1
         ldaa #2
         staa state
@@ -754,13 +864,17 @@ MU3     ldd 2,x
         abx
         cpx #ENEM+96
         bne MU3
-        bra QUIETOS
+        ldaa boss
+        beq MU4
+        jsr JREINI
+MU4     jmp QUIETOS
 ; ronin y guardia en la misma casilla?
 TOCAN   ldaa state
         oraa p_air
         bne QUF
         ldx #ENEM
         ldab nen
+        beq TC3
 TC1     tst 5,x
         bne TC2
         ldaa 0,x
@@ -775,7 +889,7 @@ TC2     pshb
         pulb
         decb
         bne TC1
-        rts
+TC3     rts
 SUMA    addd score              ; D puntos
         std score
         ldaa hud
@@ -965,7 +1079,7 @@ RO50    ldaa p_x
         jsr CASI
         cmpa #B_PINCHO
         bne RO52
-RO51    jsr MUERE
+RO51    jsr MUERE2
 RO52    ldd p_x
         jsr CASI
         cmpa #B_MONEDA
@@ -1049,7 +1163,9 @@ LA1     ldab #4
 GUARDIAS ldx #ENEM
         stx sp
         ldaa nen
-        staa i
+        bne GU0
+        rts
+GU0     staa i
 GU1     ldx sp
         tst 5,x
         beq GU2
@@ -1182,6 +1298,8 @@ BA10    ldx star
 BA6     ldaa i
         cmpa #4
         bcc BA15
+        ldaa boss
+        bne BJ1
         ldx #ENEM
         ldab nen
         stab j
@@ -1224,10 +1342,387 @@ BA20    jsr SON
         cmpa #8
         beq BA21
         jmp BA1
-BA21    ldaa hitp
+BA21    ldaa boss
+        beq BA23
+        bsr OLAS
+BA23    ldaa hitp
         beq BA22
         jmp MUERE
 BA22    rts
+; una estrella del ronin y el Shogun
+BJ1     ldx star
+        ldaa bflash
+        bne BJ9
+        ldd 2,x
+        lsrd
+        lsrd
+        ldaa bx0
+        asla
+        asla
+        asla
+        addb #2
+        cba
+        bhi BJ9
+        subb #2
+        adda #23
+        cba
+        bcs BJ9
+        jsr BTOP
+        staa t4
+        ldx star
+        ldaa 1,x
+        ldab #12
+        mul
+        addb #6
+        cmpb t4
+        bcs BJ9
+        subb #2
+        ldaa t4
+        adda #35
+        cba
+        bcs BJ9
+        clr 0,x
+        ldaa bphase
+        cmpa #3
+        bne BJ2
+        cmpa bst                ; al final solo cuenta cuando esta cansado
+        bne BJ9
+BJ2     jsr JDANO
+BJ9     jmp BA20
+
+; ------------------------------------------------------------ el Shogun
+OLAS    ldx #ENEM
+OL1     stx star
+        tst 0,x
+        beq OL8
+        ldaa #6
+        ldab bphase
+        decb
+        beq OL2
+        ldaa #9
+OL2     tst 4,x
+        bmi OL3
+        tab
+        clra
+        addd 2,x
+        bra OL4
+OL3     nega
+        tab
+        ldaa #255
+        addd 2,x
+OL4     std 2,x
+        lsrd
+        lsrd
+        cmpb #21
+        bcs OL7
+        cmpb #218
+        bcc OL7
+        stab t1
+        ldaa 1,x
+        bne OL5
+        addb #5
+        ldaa #164
+        staa t3
+        adda #2
+        bra OL6
+OL5     addb #3
+        ldaa #148
+        staa t3
+        adda #3
+OL6     stab t2
+        staa t4
+        bsr TOCA
+        bcs OL8
+        inc hitp
+OL7     ldx star
+        clr 0,x
+OL8     ldx star
+        ldab #16
+        abx
+        cpx #ENEM+64
+        bne OL1
+        jmp SON
+; toca al ronin lo que va de t1 a t2 a lo ancho y de t3 a t4 a lo alto, en puntos del QL? carry a cero si toca
+TOCA    ldaa p_x
+        asla
+        asla
+        asla
+        cmpa t2
+        bhi TO9
+        adda #7
+        cmpa t1
+        bcs TO9
+        ldab p_air
+        ldx #TABJY
+        abx
+        ldaa p_y
+        ldab #12
+        mul
+        subb 0,x
+        ldaa p_prone
+        beq TO1
+        addb #8
+        ldaa #247
+TO1     adda #11
+        aba
+        cmpa t3
+        bcs TO9
+        ldaa t4
+        cba
+        rts
+TO9     sec
+        rts
+TABJY   db 0,3,7,8,5
+TABJT   db 132,126,121,117,116,117,121,126,132
+; lo alto que esta
+BTOP    ldab bjt
+        ldx #TABJT
+        abx
+        ldaa 0,x
+        rts
+JREINI  ldd #$16FF
+        staa bx0
+        stab bdir
+        ldaa #75
+        staa batk
+        clr bst
+        clr bjt
+        clr bjf
+        clr bq
+        clr bmvc
+        clr bflash
+JOLAS   clr ENEM
+        clr ENEM+16
+        clr ENEM+32
+        clr ENEM+48
+        rts
+JDANO   ldaa #E_NINJA
+        jsr SUENA
+        ldaa #30
+        staa bflash
+        ldd #300
+        jsr SUMA
+        dec bhp
+        bne JD1
+        ldd #5000
+        jsr SUMA
+        ldaa #4
+        staa state
+        ldaa #1
+        staa nuevo
+        clr wc
+        ldaa #E_NIVEL
+        jmp SUENA
+JD1     ldaa bhp                ; de 6 en adelante, fase 1; de 3 a 5, la 2; y luego la 3
+        ldab #1
+        cmpa #6
+        bcc JD2
+        incb
+        cmpa #3
+        bcc JD2
+        incb
+JD2     cmpb bphase
+        beq JD3
+        stab bphase
+        clr bq
+        bsr JOLAS
+        ldaa #E_LLAVE
+        jsr SUENA
+        bra JD4
+JD3     cmpb #3
+        bne JD5
+JD4     clr bst
+        ldaa #60
+        staa batk
+JD5     rts
+; un paso del Shogun
+JEFE    ldaa bflash
+        beq JE1
+        dec bflash
+JE1     ldaa bjt
+        beq JE2
+        inc bjf
+        ldaa bjf
+        cmpa #4
+        bcs JE2
+        clr bjf
+        inc bjt
+        ldaa bjt
+        cmpa #9
+        bcs JE2
+        clr bjt
+JE2     inc bmvc                ; lo gastan los estados 0 y 2, y los otros no lo miran
+        ldaa bst
+        beq JA0
+        cmpa #2
+        beq JA2
+        bcs JA1
+        clr bmvc
+        dec bt1                 ; 3: cansado
+        bne JANR
+        clr bst
+        ldaa #80
+        staa batk
+JANR    rts
+JA1     dec bt1                 ; 1: avisa
+        bne JD5
+        inc bst
+        clr bmvc
+        rts
+JA2     ldaa bmvc               ; 2: corre hacia donde estaba el ronin
+        cmpa #2
+        bcs JD5
+        clr bmvc
+        bsr JANDA
+        ldaa btx
+        deca
+        cmpa #3
+        bge JA3
+        ldaa #3
+JA3     cmpa #25
+        ble JA4
+        ldaa #25
+JA4     cmpa bx0
+        beq JA5
+        bcs JA6
+        inc bx0
+        rts
+JA6     dec bx0
+        rts
+JA5     inc bst
+        ldaa #70
+        staa bt1
+        rts
+JANDA   ldaa bwalk
+        eora #1
+        staa bwalk
+JANF    rts
+JCABE   ldaa bx0                ; cabe un paso mas alla? carry a cero si cabe
+        adda bdir
+        cmpa #3
+        bcs JC9
+        cmpa #26
+        bcc JC8
+        tab
+        decb
+        cmpb p_x
+        bhi JC7
+        addb #3
+        cmpb p_x
+        bcs JC7
+JC8     sec
+JC9     rts
+JC7     clc
+        rts
+JA0     ldab bphase
+        ldaa #6
+        decb
+        beq JB1
+        ldaa #4
+JB1     cmpa bmvc
+        bhi JB3
+        clr bmvc
+        bsr JCABE
+        bcc JB2
+        neg bdir
+        bsr JCABE
+        bcs JB3
+JB2     staa bx0
+        bsr JANDA
+JB3     ldaa batk
+        beq JB4
+        dec batk
+        ldab bphase
+        cmpb #3
+        beq JANF
+        deca
+        bne JB6
+JB4     ldab bphase
+        cmpb #3
+        bne JB5
+        ldaa #1                 ; va a embestir
+        staa bst
+        ldaa #40
+        staa bt1
+        ldaa p_x
+        staa btx
+        ldaa #E_LLAVE
+        jmp SUENA
+JB5     ldaa bjt
+        bne JB6
+        decb
+        bne JB7
+        ldaa bkind
+        eorb bkind
+        eorb #1
+        stab bkind
+        bsr JTIRA
+        ldaa #80
+        bra JB9
+JB7     jsr AZAR
+        anda #3
+        cmpa #2
+        bcs JB8
+        suba #2
+        tab
+        eorb #1
+        incb
+        stab bq
+        ldab #16
+        stab bqt
+JB8     bsr JTIRA
+        ldaa #50
+JB9     staa batk
+JB6     ldaa bq
+        beq JB11
+        tst bqt
+        beq JB10
+        dec bqt
+        bra JB11
+JB10    clr bq
+        deca
+        bsr JTIRA
+JB11    ldaa bjt
+        bne JB13
+        jsr AZAR
+        ldab #2
+        cmpb bphase
+        bne JB12
+        ldab #4
+JB12    cba
+        bcc JB13
+        inc bjt
+        clr bjf
+JB13    rts
+; suelta una onda de la clase A: 0 por el suelo, 1 por el aire
+JTIRA   staa t1
+        ldx #ENEM
+JT1     tst 0,x
+        beq JT2
+        ldab #16
+        abx
+        cpx #ENEM+64
+        bne JT1
+        rts
+JT2     inc 0,x
+        ldaa t1
+        staa 1,x
+        ldaa #1
+        staa 4,x
+        ldaa bx0
+        ldab #32
+        mul
+        addd #96
+        std 2,x
+        ldaa p_x
+        cmpa bx0
+        bcc JT3
+        neg 4,x
+        ldd 2,x
+        subd #120
+        std 2,x
+JT3     ldaa #E_ROCA
+        jmp SUENA
 
 ; ============================================================ pantalla
 ; todo en azul
@@ -1487,10 +1982,15 @@ PN7     pula
         staa hud
         ldaa lvl
         inca
-        staa tem
+        cmpa #NNIV+1
+        bne PN9
+        clra
+PN9     staa tem
         jsr MUSINI              ; la musica del menu se cambia por la del juego
         jsr LEETIC
         std ult
+        ldaa state
+        bne AVISO
         jmp PINTA
 ; el aviso del estado 1, 2 o 4
 AVISO   ldx #PANT+992           ; una franja azul, de la linea 31 a la 63
@@ -1505,6 +2005,9 @@ AV0     std 0,x
         deca
         beq AV1
         ldx #T_FIN
+        deca
+        beq AV1
+        ldx #T_JEFE
         deca
         beq AV1
         ldx #T_TODO
@@ -1548,8 +2051,9 @@ NUMERO  adda #32                ; columna A de la linea 1, desde la cifra X
         staa ca
         jmp TEXTO
 MARCA   ldaa hud
-        beq MCF
-        ldd score
+        bne MCA
+        rts
+MCA     ldd score
         bsr DECIMAL
         ldaa #4
         ldx #CIFRAS
@@ -1563,19 +2067,45 @@ MARCA   ldaa hud
         clra
         ldab lives
         bsr DECIMAL
-        ldaa #19
+        ldaa tru
+        cmpa #12
+        bne MC0
+        ldd #'+'*257
+        std CIFRAS+3
+MC0     ldaa #19
         ldx #CIFRAS+3
         bsr NUMERO
         ldab lvl
-        cmpb #NNIV
-        bcc MC1
         incb
-MC1     clra
+        clra
         jsr DECIMAL
         ldaa #24
         ldx #CIFRAS+3
         bsr NUMERO
-        ldaa hud
+        ldaa boss
+        beq MC2
+        ldx #PANT+91            ; la vida del Shogun
+        ldaa #5
+        staa t4
+        ldaa bhp
+        staa t3
+MB1     ldaa #AZUL
+        ldab t3
+        ble MB2
+        ldaa #$FA
+        decb
+        beq MB2
+        ldaa #$FF
+MB2     staa 0,x
+        staa 32,x
+        staa 64,x
+        inx
+        dec t3
+        dec t3
+        dec t4
+        bne MB1
+        bra MC3
+MC2     ldaa hud
         bita #4
         beq MC3
         ldaa haskey
@@ -1590,8 +2120,12 @@ PINTA   ldaa state
         rts
 PI1     jsr PINTAR
         jsr SON
-        jsr PINTAG
-        jsr SON
+        ldaa boss
+        beq PI2
+        jsr PINTAJ
+        bra PI3
+PI2     jsr PINTAG
+PI3     jsr SON
         jsr PINTAE
         jsr CUADRO
         jmp MARCA
@@ -1610,26 +2144,20 @@ FICHA   ldx sp
         aslb                    ; girada: la siguiente
         adcb #0
         ldaa #40
-        ldx #FIGURAS
+        mul
+        addd #FIGURAS
         tst t2
         beq FI1
-        ldaa #60
-        ldx #FIG2
-FI1     mul
-        stx tmp
-        addd tmp
-        ldx sp
+        oraa #$80               ; medio octeto a la derecha
+FI1     ldx sp
         std 6,x
         ldaa t1
         bpl FI2
         nega                    ; por arriba se corta
         cmpa #10
         bcc FI9
-        ldab #6
-        tst t2
-        bne FI3A
         ldab #4
-FI3A    mul
+        mul
         addd 6,x
         std 6,x
         clr 3,x
@@ -1707,11 +2235,11 @@ REPONE  adda 0,x
         staa t1                 ; la primera
         ldaa 1,x
         staa t3
-        ldd 8,x
-        subd #FIG2
-        ldaa #3
-        sbca #0                 ; las figuras estrechas, dos octetos
-        staa tt
+        ldaa #2                 ; los que van corridos, tres octetos
+        ldab 8,x
+        bpl RP0
+        inca
+RP0     staa tt
 RP1     jsr FILA
         inc t1
         ldaa t1
@@ -1720,32 +2248,29 @@ RP1     jsr FILA
         rts
 PEGA    staa lin
         ldd 6,x
+        staa doble              ; bit 7: corrido medio octeto
+        anda #$7F
         subd #1
         std pt2
         ldd 3,x
         jsr SITIO
         sts pila
-        lds pt2
         ldd pt2
-        subd #FIG2-1
-        ror doble               ; con acarreo, de dos octetos de ancho
-PG1A    pula                    ; mascara y dibujo
+        subd #SHOGUN-1
+        lds pt2
+        bcc PGJ
+PG1A    tst doble
+        bmi PG1C
+        pula                    ; las dos mascaras y los dos octetos
         pulb
         anda 0,x
-        aba
-        staa 0,x
+        andb 1,x
+        std 0,x
         pula
         pulb
-        anda 1,x
-        aba
-        staa 1,x
-        tst doble
-        bmi PG1B
-        pula
-        pulb
-        anda 2,x
-        aba
-        staa 2,x
+        oraa 0,x
+        orab 1,x
+        std 0,x
 PG1B    ldab #32
         abx
         dec lin
@@ -1758,6 +2283,52 @@ PG1B    ldab #32
         jsr SON
         lds pt2
         bra PG1A
+PG1C    pula
+        pulb
+        stab tmp
+        lsrd
+        lsrd
+        lsrd
+        lsrd
+        oraa #$F0
+        anda 0,x
+        andb 1,x
+        std 0,x
+        ldaa tmp
+        asla
+        asla
+        asla
+        asla
+        oraa #15
+        anda 2,x
+        staa 2,x
+        pula
+        pulb
+        stab tmp
+        lsrd
+        lsrd
+        lsrd
+        lsrd
+        oraa 0,x
+        orab 1,x
+        std 0,x
+        ldaa tmp
+        asla
+        asla
+        asla
+        asla
+        oraa 2,x
+        staa 2,x
+        bra PG1B
+PGJ     pula                    ; el Shogun no lleva mascara: en la arena no hay nada detras
+        pulb
+        std 0,x
+        pula
+        staa 2,x
+        ldab #32
+        abx
+        dec lin
+        bne PGJ
 PG1Z    lds pila
         rts
 ; de la copia a la pantalla: lo de antes y lo de ahora, juntos si estan cerca
@@ -2067,45 +2638,108 @@ PINTAE  inc frm
         stx sp
         ldx #ESTR
 PE1     stx star
-        ldaa 0,x
-        staa t1
-        ldaa 1,x
-        staa t2
         ldd 2,x                 ; 32 por casilla
-        ldx sp
-        clr 5,x
-        tst t1
-        beq PE4
+        std tmp
+        ldd 0,x
+        staa t2
+        ldaa #6
+        mul
+        incb
+        stab t1
+        ldaa frm
+        anda #2
+        lsra
+        bsr PONEST
+        ldx star
+        ldab #8
+        abx
+        cpx #ESTR+64
+        bne PE1
+        rts
+; en la ficha sp, si t2 no es 0, el dibujo A de tres lineas desde la linea t1, y a lo ancho tmp (32 por casilla). Pasa a la ficha siguiente
+PONEST  ldx sp
+        tst t2
+        beq PS1
+        ldab #12
+        mul
+        addd #ESTRELLAS
+        std 6,x
+        ldd tmp
         lsrd
         lsrd
         lsrd
         lsrd                    ; medias casillas
         clra
         lsrb
-        rola
+        rora
         addb #2
         stab 4,x
-        ldab frm
-        andb #2
-        aba
-        ldab #18
-        mul
-        addd #ESTRELLAS
-        std 6,x
-        ldaa t2
-        ldab #6
-        mul
-        incb
-        stab 3,x
+        oraa 6,x
+        staa 6,x
+        ldaa t1
+        staa 3,x
         ldaa #3
-        staa 5,x
-PE4     ldab #10
+PS1     tst t2
+        bne PS2
+        clra
+PS2     staa 5,x
+        ldab #10
         abx
         stx sp
+        rts
+; el Shogun, que parpadea cuando le dan y cuando avisa, y sus ondas
+PINTAJ  ldx #OBJ+10
+        clr 5,x
+        ldaa bflash
+        ldab bst
+        decb
+        bne PJ1
+        ldaa bt1
+PJ1     bita #4
+        bne PJ5
+        ldaa #3
+        ldab bst
+        cmpb #3
+        beq PJ4
+        deca
+        tst bjt
+        bne PJ4
+        deca
+        orab bwalk
+        bne PJ4
+        deca
+PJ4     ldab #54
+        mul
+        addd #SHOGUN+$8000
+        std 6,x
+        jsr BTOP
+        ldx #OBJ+10
+        lsra
+        ldab bx0
+        addb #2
+        std 3,x
+        ldaa #18
+        staa 5,x
+PJ5     ldx #OBJ+30
+        stx sp
+        ldx #ENEM
+PJ6     stx star
+        ldd 2,x
+        std tmp
+        ldd 0,x
+        staa t2
+        ldaa #81
+        tstb
+        beq PJ7
+        ldaa #74
+PJ7     staa t1
+        tba
+        adda #2
+        jsr PONEST
         ldx star
-        ldab #8
+        ldab #16
         abx
-        cpx #ESTR+64
-        bne PE1
+        cpx #ENEM+64
+        bne PJ6
         rts
         include "datos.inc"

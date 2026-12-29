@@ -9,10 +9,10 @@ INI, TOPE = 0x5000, 0x74C0                                           # el codigo
 V, Y, R = 0, 0x55, 0xFF
 EFECTOS = [("MUERTE", 500, 60, 16, 1), ("SALTO", 900, -70, 6, 0), ("ROCA", 1100, -140, 4, 0), ("TIRO", 350, 150, 4, 1), ("MONEDA", 420, -40, 4, 0), ("LLAVE", 800, -60, 9, 0), ("VIDA", 900, -45, 14, 0), ("NIVEL", 1100, -45, 18, 0), ("BALA", 500, 170, 3, 0), ("NINJA", 700, 250, 6, 1)]   # medio periodo en microsegundos, lo que cambia por cuadro, cuadros y si es ruido
 def textos():
-    L = {"T_MENU": [(4 | 128, 4, Y, "EL RONINGASA"), (17 | 128, 11, Y, "RONIN"), (52, 4, V, "Q: SALTAR Y SUBIR"), (58, 4, V, "A: AGACHARSE Y BAJAR"), (64, 4, V, "O - P: MOVERSE"), (70, 4, V, "ESPACIO: LANZAR ESTRELLA"), (76, 4, V, "M: MUSICA SI O NO"), (87, 6, Y, "ESPACIO PARA EMPEZAR"), (87, 29, V, "V3")],
+    L = {"T_MENU": [(4 | 128, 4, Y, "EL RONINGASA"), (17 | 128, 11, Y, "RONIN"), (52, 4, V, "Q: SALTAR Y SUBIR"), (58, 4, V, "A: AGACHARSE Y BAJAR"), (64, 4, V, "O - P: MOVERSE"), (70, 4, V, "ESPACIO: LANZAR ESTRELLA"), (76, 4, V, "M: MUSICA SI O NO"), (87, 6, Y, "ESPACIO PARA EMPEZAR"), (87, 29, V, "V4")],
          "T_HUD": [(1, 1, V, "PTS"), (1, 10, V, "MON"), (1, 16, V, "VID"), (1, 21, V, "NIV")],
          "T_VE": [(1, 27, R, "LLAVE")], "T_SUPER": [(40 | 128, 2, Y, "NIVEL SUPERADO")], "T_FIN": [(40 | 128, 2, R, "FIN DE PARTIDA"), (56, 4, Y, "ESPACIO: VOLVER AL MENU")],
-         "T_TODO": [(34 | 128, 8, Y, "VICTORIA"), (48, 4, V, "LOS 19 NIVELES SUPERADOS"), (56, 4, Y, "ESPACIO: VOLVER AL MENU")]}
+         "T_JEFE": [(36 | 128, 7, R, "EL SHOGUN"), (51, 11, Y, "PREPARATE")], "T_TODO": [(34 | 128, 8, Y, "VICTORIA"), (48, 7, V, "EL SHOGUN HA CAIDO"), (56, 4, Y, "ESPACIO: VOLVER AL MENU")]}
     for v in L.values():
         for f, c, a, t in v: assert c + len(t) * (2 if f & 128 else 1) <= 32, t
     return L
@@ -23,7 +23,7 @@ def datos():
     o += ["NOTAS"] + db(b"".join(struct.pack(">H", 2 * A.medio(n)) for n in E[1:]))                  # una octava mas abajo: sin interrupciones, lo grave sale mas limpio
     for i, m in enumerate(A.MUSICA): o += ["MUS%d" % (i + 1)] + db(bytes(((E.index(n) if n != "-" else 0) << 4 | int(d)) for n, d in (x.split(":") for x in m.split())) + b"\0")
     for k, v in textos().items(): o += [k] + db(b"".join(bytes((f, c, a)) + t.encode() + b"\0" for f, c, a, t in v) + b"\xff")
-    return "\n".join(o + ["NIVELES"] + db(b"".join(niv)) + ["FIGURAS"] + db(D.figuras(0)) + ["FIG2"] + db(D.figuras(2)) + ["ESTRELLAS"] + db(D.estrellas())) + "\n"      # las de tres octetos de ancho, de FIG2 en adelante
+    return "\n".join(o + ["NIVELES"] + db(b"".join(niv)) + ["FIGURAS"] + db(D.figuras()) + ["ESTRELLAS"] + db(D.estrellas()) + ["SHOGUN"] + db(D.shogun())) + "\n"      # el Shogun, el ultimo
 def ensambla(sim=0, mas="", nom="juego", n0=0):
     j = open(os.path.join(AQ, "juego.s")).read().replace('        include "datos.inc"\n', datos()); q = os.path.join(AQ, nom + ".tmp.s"); s = os.path.join(AQ, nom + ".srec")
     open(q, "w").write(re.sub(r"(?m)^(\w+)[ \t]*\n[ \t]+", r"\1 ", "SIM = %d\nNIVEL0 = %d\n" % (sim, n0) + j + mas)); r = subprocess.run([A.CRASM, "-o", s, q], capture_output=True, text=True, errors="replace"); t = r.stdout + r.stderr; e = [l for l in t.splitlines() if re.search(r">> ?\d+ (ERR|WARN)", l)]
@@ -32,8 +32,8 @@ def ensambla(sim=0, mas="", nom="juego", n0=0):
 def imagen(m):
     fin = max(m) + 1; b = bytes(m.get(a, 0) for a in range(INI, fin)); print("%d octetos, hasta $%04X; quedan %d" % (len(b), fin, TOPE - fin)); assert min(m) == INI and fin <= TOPE; return b
 def azerty(b):
-    """el Alice de verdad: A arriba y Q abajo, como estan en su teclado"""
-    for x, y in ((bytes((0xFD, 4, 4, 0xFD, 1, 128)), bytes((0xFD, 1, 4, 0xFD, 4, 128))), (b"Q: SALTAR Y SUBIR", b"A: SALTAR Y SUBIR"), (b"A: AGACHARSE Y BAJAR", b"Q: AGACHARSE Y BAJAR")): assert b.count(x) == 1; b = b.replace(x, y)
+    """el Alice de verdad: en el sitio de la Q y la A del MC-10 tiene la A y la Q, y la M esta donde el ; (el teclado, en mc10.cpp de MAME)"""
+    for x, y in ((b"\xDF\x02\x08\x00", b"\xF7\x20\x08\x00"), (b"Q: SALTAR Y SUBIR", b"A: SALTAR Y SUBIR"), (b"A: AGACHARSE Y BAJAR", b"Q: AGACHARSE Y BAJAR")): assert b.count(x) == 1; b = b.replace(x, y)
     return b
 if __name__ == "__main__":
     m, t = ensambla(); b = imagen(m); d = os.path.join(AQ, "..")

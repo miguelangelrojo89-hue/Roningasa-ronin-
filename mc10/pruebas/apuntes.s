@@ -103,6 +103,15 @@ S_PASO  ldx #$80
         ldx #ENEM
         ldd #160
         db $CD,1
+        ldx #bhp
+        ldd #16
+        db $CD,1
+        ldx #bdir
+        ldd #2
+        db $CD,1
+        ldx #rs
+        ldd #2
+        db $CD,1
         ENDC
         ldx S_NP
         inx
@@ -126,6 +135,8 @@ S_P2    tstb
         ldaa state
         bne S_P3
         IF SALTA
+        ldaa boss
+        bne S_P3
         ldd doorx
         std p_x
         jsr CASI
