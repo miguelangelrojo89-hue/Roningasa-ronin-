@@ -21,6 +21,10 @@ Si hay que repetir la carga, elige antes **Tape Rewind**. Si `EXEC` solo no arra
 
 Si no funciona, carga del mismo modo `prueba_mister.c10`, que tarda unos segundos y cabe en 4 K: dice si la cinta entra, si está la ampliación, cómo responde el teclado y si se ve el modo gráfico del juego.
 
+## En un Alice de 4 K de verdad
+
+`descargas/roningasa_ronin_alice4k_mcx128.zip` trae las cintas en sonido, con A y Q cambiadas por su teclado AZERTY. Hace falta memoria de $5000 a $8FFF; la ampliación [MCX128](https://github.com/Danjovic/MCX128_25) la da. Sus registros ($BF00-$BF7F) caen donde se lee el mando: el juego lo detecta y no hace caso al mando. Sin probar todavía en la máquina. El Alice 32 y el 90 llevan otro chip de vídeo y no sirven. Las instrucciones están en [LEEME_ALICE.txt](LEEME_ALICE.txt).
+
 ## Controles
 
 | | Teclado | Mando |

@@ -1,0 +1,26 @@
+EL RONINGASA RONIN - ALICE DE 4 K DE VERDAD CON LA AMPLIACION MCX-128
+
+Para el Alice de 4 K, el pequeno. En el Alice 32 y el Alice 90 no funciona:
+llevan otro chip de video.
+
+1. Une la salida de auriculares del ordenador o el movil con el cable de
+   casete del Alice. Volumen alto, sin ecualizador ni otros sonidos.
+2. Enciende el Alice con la placa puesta. Si sale un menu, elige 0
+   (MicroColor BASIC).
+3. Primero la prueba corta: escribe CLOADM, pulsa ENTER y reproduce
+   prueba_alice.wav (8 segundos).
+4. Cuando salga OK, escribe EXEC y pulsa ENTER. Tienen que salir cuatro SI y,
+   a los pocos segundos, media pantalla de franjas y media azul.
+5. Si va bien, pulsa RESET o apaga y enciende, y haz lo mismo con
+   ronin_alice4k.wav (algo mas de un minuto).
+
+Si da un error al cargar (IO ERROR), cambia el volumen y repite.
+Si EXEC no arranca el juego: EXEC 20480
+
+A  saltar y subir       Q  agacharse y bajar
+O y P  moverse          Espacio  lanzar estrella y empezar
+M  musica si o no
+
+Los .c10 son las mismas cintas, por si usas un aparato que los lea.
+Los 19 niveles. El Shogun todavia no esta.
+Todavia no se ha probado en un Alice de verdad.

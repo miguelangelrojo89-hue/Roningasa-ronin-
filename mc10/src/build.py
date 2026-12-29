@@ -32,8 +32,13 @@ def ensambla(sim=0, mas="", nom="juego", n0=0):
     m = A.srec(open(s).read()); os.remove(q); os.remove(s); return m, t
 def imagen(m):
     fin = max(a for a in m if a < SEG) + 1; f2 = max(m) + 1; b = bytes(m.get(a, 0) for a in [*range(INI, fin), *range(SEG, f2)]); print("%d octetos: codigo hasta $%04X (quedan %d) y datos hasta $%04X" % (len(b), fin, TOPE - fin, f2)); assert min(m) == INI and fin <= TOPE and INI + len(b) <= SEG and f2 <= 0x9000; return b
+def azerty(b):
+    """el Alice de verdad: A arriba y Q abajo, como estan en su teclado"""
+    for x, y in ((bytes((0xFD, 4, 4, 0xFD, 1, 128)), bytes((0xFD, 1, 4, 0xFD, 4, 128))), (b"Q: SALTAR Y SUBIR", b"A: SALTAR Y SUBIR"), (b"A: AGACHARSE Y BAJAR", b"Q: AGACHARSE Y BAJAR")): assert b.count(x) == 1; b = b.replace(x, y)
+    return b
 if __name__ == "__main__":
-    m, t = ensambla(); b = imagen(m)
-    d = os.path.join(AQ, ".."); k = A.k7(b, "RONIN", INI); w = A.onda(b, "RONIN", INI); assert k.find(b"\x55\x3C\xFF") == len(k) - 6         # el nucleo de MiSTer para la cinta al ver un bloque final
-    for x, q in ((".k7", k), (".c10", A.c10(k)), (".wav", w)): open(os.path.join(d, "ronin_mister" + x), "wb").write(q)
-    print("cinta de %d segundos" % (len(w) // 44100))
+    m, t = ensambla(); b = imagen(m); d = os.path.join(AQ, "..")
+    for nom, c in ("ronin_mister", b), ("ronin_alice4k", azerty(b)):
+        k = A.k7(c, "RONIN", INI); w = A.onda(c, "RONIN", INI); assert k.find(b"\x55\x3C\xFF") == len(k) - 6         # el nucleo de MiSTer para la cinta al ver un bloque final
+        for x, q in ((".k7", k), (".c10", A.c10(k)), (".wav", w)): open(os.path.join(d, nom + x), "wb").write(q)
+    print("cintas de %d segundos" % (len(w) // 44100))
