@@ -119,11 +119,12 @@ hay:	xor	a			; sonido fuera
 4$:	ld	a,4 (ix)
 	or	a
 	jr	z,6$
-	inc	a			; 255 = el trozo encontrado
-	jr	nz,5$
-	ld	a,(sd)
+	dec	a			; 1 = el trozo encontrado (el 255 es de los de video)
+	jr	z,5$
 	inc	a
-5$:	dec	a
+	jr	7$
+5$:	ld	a,(sd)
+7$:
 	out	(0xB3),a
 	ld	l,0 (ix)
 	ld	h,1 (ix)

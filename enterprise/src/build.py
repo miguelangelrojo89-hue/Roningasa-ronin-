@@ -44,7 +44,7 @@ def compila(car, defs=()):
     print("arranque %d, abajo %d + %d (%d funciones), datos %d, libre para la pila %d; arriba %d de 16384" % (s["l__ARR"], s["l__BAJO"], s.get("l__BAJOC", 0), cuantas, s["l__DATA"], 0x4000 - fin, cod)); assert fin < 0x3E00 and cod <= 16384 and s["_masc"] & 255 == 0, "no cabe"
     m = bytearray(65536); ihx(T + "/j.ihx", m)
     # el .com: el cargador y los trozos comprimidos
-    tro = [(bytes(m[0x100:d]), 0xC100, 255), (bytes(m[0x4000:0x4000 + cod]), 0xC000, 0xFC), (mus, genera.MUS, 0xFE), (ff, 0xC000, 0xFF), (fd, 0x10000 - 2524, 0xFD), (bytes(m[0x8000:0x8000 + s["l__ARR"]]), 0xC000, 0xFC)]; pk = [genera.lz(x) for x, _, _ in tro]
+    tro = [(bytes(m[0x100:d]), 0xC100, 1), (bytes(m[0x4000:0x4000 + cod]), 0xC000, 0xFC), (mus, genera.MUS, 0xFE), (ff, 0xC000, 0xFF), (fd, 0x10000 - 2524, 0xFD), (bytes(m[0x8000:0x8000 + s["l__ARR"]]), 0xC000, 0xFC)]; pk = [genera.lz(x) for x, _, _ in tro]
     def carga(dirs):
         open(T + "/lista.inc", "w").write("".join(("\t.db 0,0,0,0,0\n" if k == 5 else "") + "\t.dw %d,%d\n\t.db %d\n" % (a, d, s) for k, (a, (_, d, s)) in enumerate(zip(dirs, tro)))); q = subprocess.run(["sdasz80", "-plosgff", "-I" + T, "-I" + AQ, T + "/c.rel", AQ + "/carga.s"], capture_output=True, text=True, cwd=T); assert q.returncode == 0, q.stdout + q.stderr
         sh("sdasz80", "-plosgff", "-I" + T, "-I" + AQ, T + "/c.rel", AQ + "/carga.s", cwd=T); open(car + "/carga.lst", "w").write(open(T + "/c.lst").read()); sh("sdldz80", "-nmjxi", T + "/c.ihx", T + "/c.rel"); x = bytearray(65536); ihx(T + "/c.ihx", x); n = max(i for i, v in enumerate(x) if v) + 1; return bytes(x[0x100:n + 8]).ljust(0, b"\0")
