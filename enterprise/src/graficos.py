@@ -22,19 +22,31 @@ def cerca(p, peso=(.6, 1, .45)): return min(range(256), key=lambda c: sum(k * (a
 MAPA = {T: T, G.NEG: NEG, G.BLA: BLA, G.AMA: AMA, G.NAR: NAR, G.ROJ: ROJ, G.AZU: AZU, G.CEL: CEL, G.MAG: MAL, G.VER: VER, G.PIE: PIE, G.GRI: GRI, G.LAM: MED, G.LAO: OSC, G.LAC: CLA, G.ESC: PAJ, G.CUE: OSC}
 SHO = dict(MAPA); SHO.update({G.CUE: CLA, G.MAG: MED, G.VER: OSC})                 # el Shogun lleva los tres tonos del suelo, que en el combate son suyos
 def pasa(s, m=MAPA): return [[m[c] for c in r] for r in s]
+def hexa(t): return [[T if c == "." else int(c, 16) for c in r] for r in t.split()]
+# los enemigos, a manchas lisas: sombrero y pantalon de su color (D), chaqueta blanca con sombra gris
+_NC = "....DD.... ..DDDDDD.. .DDDDDDDD. ...4848... ...4444... "
+NINJA = dict(n0=_NC + "..11111F.. .411111F4. ...111F... ...DDDD... ..DD..DD.. ..DD..DD..",
+             n1=_NC + "..11111F.. 4111111F4. ...111F... ...DDDD... ..DD..DD.. .DD....DD.",
+             n2=_NC + "..11111F.. ..41114F.. ...111F... ...DDDD... ...DDDD... ....DD....")
 def dibujos():
     """(nombre, puntos, clase): solo mirando a la derecha; el otro lado lo saca el Enterprise. Clase 1 = ninja, 2 = Shogun, 3 = proyectil, que no se vuelve (el malva es el color de su sombrero)"""
     o = []
     for k in ("pie", "anda1", "anda2", "tira", "salta", "trepa1", "cuerda1", "cuerda2", "tumba"): o.append(("P_" + k, pasa(G.lee(G.P[k])), 0))
-    for k in ("n0", "n1", "n2"): o.append(("E_" + k, pasa(G.lee(G.E[k], X=G.MAG)), 1))
+    for k in ("n0", "n1", "n2"): o.append(("E_" + k, hexa(NINJA[k]), 1))
     for k, s in G.O.items(): o.append(("O_" + k, pasa(G.lee(s)), 3))
     for n in range(4): o.append(("S%d" % n, pasa(G.shogun(n), SHO), 2))
     return o
-BALD = G.BALD
+BALD = list(G.BALD) + ["puertaCI", "puertaAI"]           # la puerta es de dos hojas: la izquierda va en la casilla de al lado, si esta libre
+PROPIAS = {}
+def _hoja(k, der): PROPIAS[k] = hexa(der); PROPIAS[k + "I"] = [r[::-1] for r in PROPIAS[k]]
+_hoja("puertaC", "222222 899992 893392 893392 899992 819992 819992 893392 893392 899992 222222")
+_hoja("puertaA", "222222 AAAA92 AAAA92 AAAA92 AAAA92 AAAA92 AAAA92 AAAA92 AAAA92 AAAA92 222222")
+_cartel = hexa("AAAAAAAAAAAAAAAAAA A8888888888888888A A8111818181118111A A8188818188188818A A8118881888188818A A8188818188188818A A8111818181118818A A8888888888888888A AAAAAAAAAAAAAAAAAA 1F000000000000001F 1F000000000000001F"); PROPIAS.update({"cartel%d" % i: [r[6 * i:6 * i + 6] for r in _cartel] for i in range(3)})
 def baldosas():
     """0 = se ve el paisaje"""
     o = []
     for k in BALD:
+        if k in PROPIAS: o.append(PROPIAS[k]); continue
         s = pasa(G.lee(G.B[k])); s = [[CIE if c == T else c for c in r] for r in s]
         if k == "cuerda": s = [[PAJ if c == OSC else c for c in r] for r in s]
         o.append(s)

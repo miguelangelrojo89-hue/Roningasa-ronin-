@@ -58,7 +58,7 @@ def todo():
     print("segmento FE %d," % (MUS - 0xC000 + len(mus)), {k: "%d de %d" % (len(v), TOPE[k]) for k, v in cub.items()}, t, file=sys.stderr); assert all(len(v) <= TOPE[k] for k, v in cub.items())
     i, h = [], []
     for k, v in sim.items(): i.append("%s = 0x%04X" % (k, v))
-    i.append("_fina::\n" + db(fina())); i.append("_BALD::")
+    i.append("_fina::\n" + db(fina())); i.append("_TRUENO::\n" + db(P.TRUENO)); i.append("_BALD::")
     for k, s in zip(BALD, baldosas()): i.append(db(crudo(s), 33) + "\t; " + k); h.append("#define B_%s %d" % (k.upper(), BALD.index(k)))
     i.append("\t.area _ARR\n_DIB::"); n = 0                                   # ancho y alto en puntos, clase, y los puntos de dos en dos (0 = nada)
     for k, s, c in ds:
@@ -71,7 +71,7 @@ def todo():
     h.append("static const Sitio PAISAJE[%d]={%s},CIELO[%d]={%s},CIELOA[3]={%s};" % (len(P.PAISAJES), ",".join(q(("P", i)) for i in range(len(P.PAISAJES))), len(P.PAISAJES), ",".join(q(("C", i)) for i in range(len(P.PAISAJES))), ",".join(q(("CA", i)) for i in range(3))))
     h.append("static const Sitio " + ",".join("%s=%s" % (a, q(b)) for a, b in dict(DMENU="MENU", DFIN="FIN", DARENA="ARENA", DCMENU="CMENU", DSOL="SOL").items()) + ";")
     h.append("static const u8 SUELO[%d][3]={%s},FASE[3][3]={%s},PFIN[8]={%s};" % (len(SUELO), ",".join("{%d,%d,%d}" % x for x in SUELO), ",".join("{%d,%d,%d}" % x for x in FASES), ",".join(map(str, pfin))))
-    h.append("#define BIASFIN %d\n#define BIAS %d\n#define NPAIS %d\n#define NSUELO %d\n#define ALMENU %d\n#define ALFIN %d\n#define LPTA %d\n#define LPTB %d\n#define NLIN %d" % (bias, BIAS, len(P.PAISAJES), len(SUELO), P.ALMENU, P.ALFIN, LPTA, LPTB, NLIN))
+    h.append("#define YTRUENO %d\n#define NTRUENO %d" % (P.YTRUENO, len(P.TRUENO))); h.append("#define BIASFIN %d\n#define BIAS %d\n#define NPAIS %d\n#define NSUELO %d\n#define ALMENU %d\n#define ALFIN %d\n#define LPTA %d\n#define LPTB %d\n#define NLIN %d" % (bias, BIAS, len(P.PAISAJES), len(SUELO), P.ALMENU, P.ALFIN, LPTA, LPTB, NLIN))
     for n, c in dict(BLANCO=(7, 7, 3), AMARI=(7, 7, 1), NARAN=(7, 4, 0), PIEL=(7, 5, 2), VERDE=(2, 7, 1), ROJO=(7, 1, 0), CELES=(2, 7, 3), CLARO=(6, 6, 3), GRIS=(4, 5, 2), CREMA=(7, 7, 2), ORO=(7, 6, 0), VERDE2=(1, 5, 1), SANGRE=(3, 0, 0), AZUL=(1, 4, 3), NAVY=(0, 0, 1), NAVY2=(0, 1, 1)).items(): h.append("#define C_%s %d" % (n, color(*c)))
     h.append("static const u8 COLA[96]={%s};" % ",".join(map(str, b"".join(cola(312 - NLIN + 6)))))
     for f, x in (("datos.inc", i), ("datos.h", h), ("negro.inc", [db(negro(), 16)])):

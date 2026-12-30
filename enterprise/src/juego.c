@@ -5,7 +5,7 @@ typedef unsigned char u8; typedef signed char s8; typedef unsigned int u16; type
 #include "datos.h"
 /* ---------- motor.s ---------- */
 #ifndef PC
-extern const u8 BALD[],DIB[],fina[]; extern const u16 NIVEL[19]; extern u8 TSP[]; extern volatile u8 pide; extern volatile u16 tics; extern volatile u8 tec[10],mando,tema,baja;
+extern const u8 BALD[],DIB[],fina[]; extern const u16 NIVEL[19]; extern const u8 TRUENO[]; extern u8 TSP[]; extern volatile u8 pide; extern volatile u16 tics; extern volatile u8 tec[10],mando,tema,baja;
 #define P8(a) ((u8*)(a))
 #define DIR(p) ((u16)(p))
 #define CEDE
@@ -66,6 +66,9 @@ static void barre(void){                                                     /* 
   for(n=0;n<15&&bar<165;n++,bar++){ y=bar; pag3(CIELOA[bcie].s); cie[y]=P8(CIELOA[bcie].d)[y]; pag3(0xFE); ponpl(y); q=P8(tab(0,y)); q[8]=pl[0]; for(i=13;i<16;i++) q[i]=pl[i-8]; q=P8(tab(1,y)); q[8]=pl[0]; for(i=13;i<16;i++) q[i]=pl[i-8]; }
   pag3(segf);
 }
+static void brillo(u8 si){                                                  /* relampago lejano: se aclara un poco el cielo que asoma tras las montanas */
+  u8 i,c; pag3(0xFE); for(i=0;i<NTRUENO;i++){ c=si?TRUENO[i]:cie[(u8)(YTRUENO+i)]; P8(tab(0,YTRUENO+i))[8]=c; P8(tab(1,YTRUENO+i))[8]=c; } pag3(segf);
+}
 /* ---------- memoria y letras ---------- */
 static void saca(const Sitio*s,u16 d){ pag3(s->s); cs=s->d; cd=d; deslz(); pag3(segf); }
 static void mueve(u16 a,u16 b){ cs=a; cd=b; cl=GRANDE; copia(); }              /* pantalla <-> fondo */
@@ -95,6 +98,7 @@ static u8 bal(s8 x,s8 y){
   switch(g[y][x]){ case '$': return B_MONEDA; case '#': return B_LADRILLO; case 'H': return B_ESCALERA; case '-': return B_CUERDA; case 'D': return haskey?B_PUERTAA:B_PUERTAC;
     case 'k': return B_LLAVE; case 'a': return B_CARTEL0; case 'b': return B_CARTEL1; case 'c': return B_CARTEL2; case 'p': return B_POSTE; case '^': return B_PINCHOS; case 'r': return B_ROCA;
     case '=': up=y>0&&g[y-1][x]=='='; dn=y<GH-1&&g[y+1][x]=='='; return up?(dn?B_COLM:B_COLB):(dn?B_COLA:B_COL1); }
+  if(!boss&&g[y][x]==' '&&y==doory&&x+1==doorx) return haskey?B_PUERTAAI:B_PUERTACI;
   return B_NADA;
 }
 static struct{ u8 x,y,d[33]; } gu[18]; static u8 ngu;                          /* el paisaje que tapan monedas y llave, para cuando se cojan */
@@ -241,7 +245,7 @@ static void playerTick(u8 keys){
   c=cell(p.x,p.y);
   if(c=='$'){ g[p.y][p.x]=' '; cambia(p.x,p.y); coins++; if(coinstot<999) coinstot++; score+=100; hud|=1; SUENA(S_MONEDA);
     if(coins>=50){ coins=0; if(lives<99) lives++; SUENA(S_VIDA); } }
-  else if(c=='k'){ g[p.y][p.x]=' '; cambia(p.x,p.y); haskey=1; SUENA(S_LLAVE); cambia(doorx,doory); hud|=1; msg=1; }
+  else if(c=='k'){ g[p.y][p.x]=' '; cambia(p.x,p.y); haskey=1; SUENA(S_LLAVE); cambia(doorx,doory); if(g[doory][doorx-1]==' ') cambia(doorx-1,doory); hud|=1; msg=1; }
   if(state==0&&haskey&&c=='D'){ state=1; wc=0; SUENA(S_NIVEL); score+=500; hud|=1; msg=nuevo=1; }
   hit();
 }
@@ -346,7 +350,7 @@ static void compila(void){                                                  /* c
   pag3(segf);
 }
 /* ---------- dibujo ---------- */
-static const u8 RP[4]={4,3,1,0}, RN[11]={5,5,4,4,3,3,2,2,1,1,0}, HAT[4]={9,13,10,12};     /* puntos que faltan para llegar a la casilla */
+static const u8 RP[4]={4,3,1,0}, RN[11]={5,5,4,4,3,3,2,2,1,1,0}, HAT[4]={9,13,10,14};     /* puntos que faltan para llegar a la casilla */
 static void sprite(u8 n,s16 x,u8 y,u8 w){ if(x<0) x=0; if(x+w>168) x=168-w; px=x; py=y; pon(n); }
 static void pintaJugador(void){
   u8 n,c=cell(p.x,p.y); s16 q=p.x*6-2,y=p.y*12; s8 h; u8 f=fc&3,mitad=f<2;
@@ -374,7 +378,7 @@ static void pinta(void){
       c=bx0*6; i=bst==2?1:bphase==1?5:3; i=bmvc<i?(i-bmvc):0; if(bphase>1||bst==2) i=bst==2?i*3:i+(i>>1); i&=~1; if(bmx>0) c-=i; else if(bmx<0) c+=i;
       sprite(D_S0+(n<<1)+d,c&~1,lin[btop()],18);
     }
-    if(!boss&&rayo){ if(!--rayo) rayo=255; bias(rayo<4||(rayo>8&&rayo<11)?0x1F:BIAS); }
+    if(!boss&&rayo){ if(!--rayo) rayo=255; if(rayo==9||rayo==4) brillo(1); else if(rayo==6||rayo==1) brillo(0); }
     for(i=0,e=en;i<nen;i++,e++) if(!e->dead){
       d=ec<11?RN[ec]:0; c=e->x*6-2; y=e->y*12; if(e->mx>0) c-=d; else if(e->mx<0) c+=d; else if(e->my) y-=d<<1;
       n=e->mx?(d>3?1:d>1?0:(e->paso&1)?2:0):0; sombi=EX[HAT[e->hat]]; sombd=sombi>>1; sombr=sombi|sombd; sprite(D_E_N0+(n<<1)+(e->face<0),c,lin[y],10);
@@ -481,7 +485,7 @@ void main(void){
 #ifndef PC
   __asm__("ei");
 #endif
-  ponmenu(1); centro(ALMENU+18,"AFILANDO LA KATANA...",BLA_); muestra(0); pag2(0xFC); compila();   /* la portada, mientras se preparan los dibujos */
+  ponmenu(1); centro(ALMENU+18,"AFILANDO LAS SHURIKEN...",BLA_); muestra(0); pag2(0xFC); compila();   /* la portada, mientras se preparan los dibujos */
 #ifdef AUTO
   for(;;){ empieza(); while(!vuelta()); }
 #endif

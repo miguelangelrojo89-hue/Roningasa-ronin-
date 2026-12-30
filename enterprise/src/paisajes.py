@@ -76,6 +76,8 @@ PAISAJES = [
  ("ocaso", p_ocaso, cielo((0, (.16, .0, .16)), (70, (.46, .05, .12)), (120, (.72, .24, .02)), (164, (.8, .42, .05)))),
  ("nieve", p_nieve, cielo((0, (.0, .06, .22)), (80, (.06, .22, .46)), (164, (.3, .48, .62)))),
 ]
+YTRUENO = 88                                               # el resplandor del relampago: solo el cielo, y solo en estas lineas
+TRUENO = cielo((0, (.1, .2, .28)), (88, (.13, .23, .32)), (118, (.3, .4, .52)), (143, (.24, .33, .36)))[YTRUENO:144]
 # en la arena los tonos del suelo son del Shogun hasta el piso (linea 154)
 def arena():
     im, d = lienzo(); luna(d, 119, 66, 27, ROJ)
