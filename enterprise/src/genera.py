@@ -13,7 +13,7 @@ def lz(d):
 def lpb(n, modo, lm, rm, dir1=0, pal=()): return bytes([(256 - n) & 255, modo, lm, rm, dir1 & 255, dir1 >> 8, 0, 0]) + bytes(pal).ljust(8, b"\0")
 def cola(sobran):
     """lo que va detras de las lineas de dibujo: borde (la primera avisa al Z80), sincronismo y borde de arriba. 312 lineas en total"""
-    ab = sobran // 2 - 5; return [lpb(1, 0x92, 63, 0), lpb(ab, 0x12, 63, 0), lpb(3, 0x10, 63, 0), lpb(4, 0x10, 6, 63), lpb(1, 0x10, 63, 32), lpb(sobran - 9 - ab, 0x13, 6, 63)]
+    ab = sobran // 2 - 5; return [lpb(1, 0x92, 63, 0), lpb(ab, 0x12, 63, 0), lpb(3, 0x10, 63, 0), lpb(4, 0x10, 6, 63), lpb(1, 0x10, 63, 32), lpb(sobran - 9 - ab, 0x13, 63, 0)]
 def negro(): q = [lpb(100, 0x12, 63, 0), lpb(95, 0x12, 63, 0)] + cola(117); assert len(q) == 8; return b"".join(q)
 def fina():
     """la letra de 5 x 7 del Oric, con el trazo doble"""
@@ -41,6 +41,10 @@ def comunes(s, cla):
                     if a and b and not (cla == 1 and 13 in (a, b)): v = dos(a, b); n[v] = n.get(v, 0) + 1
             q = sorted(n, key=lambda v: (-n[v], v)) + [0, 0]; o += q[:2]
     return (o + [0] * 4)[:8]
+def suma(b):
+    c = 0
+    for x in b: q = (c & 255) + x; h = (c >> 8) + (q >> 8) & 255; c = ((h << 1 | h >> 7) & 255) << 8 | q & 255
+    return c
 def db(b, n=24): b = bytes(b); return "\n".join("\t.db " + ",".join(map(str, b[i:i + n])) for i in range(0, len(b), n))
 def todo():
     ds = dibujos(); mus, sim = sonidos(MUS); assert MUS + len(mus) <= 0x10000, len(mus); cub = {255: bytearray(), 253: bytearray()}; TOPE = {255: 16384, 253: 16384 - 13860}; sit = {}

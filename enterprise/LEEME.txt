@@ -10,8 +10,9 @@ EN LA MISTER (core Enterprise)
      LOAD "A:RONIN.COM"
 
 EN OTRO EQUIPO
- El disco es de 720 K, formato FAT12, el mismo de un PC. RONIN.COM va
- tambien suelto, por si lo quieres copiar a otro disco o tarjeta.
+ El disco es de 720 K, formato FAT12, el mismo de un PC. RONIN.COM y
+ RONIN.DAT van tambien sueltos, por si los quieres copiar a otro disco o
+ tarjeta: hacen falta los dos, juntos en el mismo sitio.
 
 CONTROLES
  Joystick, cursores con espacio, o Q A O P y espacio.

@@ -2,7 +2,7 @@
 
 Los 19 niveles y el Shogun, con las mismas reglas que las demás versiones. Necesita 128 K.
 
-- `juego/ronin_enterprise.img`: disquete de 720 K que arranca solo. `juego/RONIN.COM`: el programa suelto.
+- `juego/ronin_enterprise.img`: disquete de 720 K que arranca solo. `juego/RONIN.COM` y `juego/RONIN.DAT`: el programa suelto; van siempre juntos.
 - Cada línea de la pantalla lleva sus propios colores: seis paisajes con el cielo degradado y pisos de tonos distintos.
 - El marcador y los textos van en alta resolución, y el movimiento es punto a punto, hasta 50 imágenes por segundo.
 - Ocho músicas y dieciocho efectos en estéreo: cada efecto suena en el lado de la pantalla donde ocurre.

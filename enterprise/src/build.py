@@ -46,13 +46,16 @@ def compila(car, defs=()):
     # el .com: el cargador y los trozos comprimidos
     tro = [(bytes(m[0x100:d]), 0xC100, 1), (bytes(m[0x4000:0x4000 + cod]), 0xC000, 0xFC), (mus, genera.MUS, 0xFE), (ff, 0xC000, 0xFF), (fd, 0x10000 - 2524, 0xFD), (bytes(m[0x8000:0x8000 + s["l__ARR"]]), 0xC000, 0xFC)]; pk = [genera.lz(x) for x, _, _ in tro]
     def carga(dirs):
+        F = genera.fina(); open(T + "/fuente.inc", "w").write(genera.db(F) + "\n"); todo = b"".join(pk); nl = "\t.db 1\n"; te = lambda t: "\t.db " + ",".join(str(ord(z)) for z in t) + "\n"; num = lambda *e: "".join("\t.db 2\n\t.dw %s\n" % x for x in e)
+        open(T + "/texto.inc", "w").write(nl + te(" NO HE PODIDO LEER RONIN.DAT") + nl + nl + te(" TIENE QUE ESTAR EN EL MISMO DISCO") + nl + te(" QUE RONIN.COM") + nl + nl + te(" ") + num("sa") + te(" ") + num("sb") + te(" ") + num("sc") + te(" ") + num("sd") + te("  ") + num("err", "err+1", "err+2") + te("  ") + num("res+1", "res") + te(" %04X" % genera.suma(todo)) + "\t.db 0\n")
+        L = [genera.lpb(190, 0x1E, 11, 53, 0x4000, (0, 255))] + genera.cola(122); open(T + "/lineas.inc", "w").write(genera.db(b"".join(L), 16) + "\n"); open(T + "/cte.inc", "w").write("CARGA0 = %d\nCARGAN = %d\nCARGAS = %d\nDATOS1 = 0x4000\nDATOS2 = %d\n" % (dirs[0], len(todo), genera.suma(todo), max(1, dirs[0] + len(todo) - 0x8000) & 0xFFFF))
         open(T + "/lista.inc", "w").write("".join(("\t.db 0,0,0,0,0\n" if k == 5 else "") + "\t.dw %d,%d\n\t.db %d\n" % (a, d, s) for k, (a, (_, d, s)) in enumerate(zip(dirs, tro)))); q = subprocess.run(["sdasz80", "-plosgff", "-I" + T, "-I" + AQ, T + "/c.rel", AQ + "/carga.s"], capture_output=True, text=True, cwd=T); assert q.returncode == 0, q.stdout + q.stderr
         sh("sdasz80", "-plosgff", "-I" + T, "-I" + AQ, T + "/c.rel", AQ + "/carga.s", cwd=T); open(car + "/carga.lst", "w").write(open(T + "/c.lst").read()); sh("sdldz80", "-nmjxi", T + "/c.ihx", T + "/c.rel"); x = bytearray(65536); ihx(T + "/c.ihx", x); n = max(i for i, v in enumerate(x) if v) + 1; return bytes(x[0x100:n + 8]).ljust(0, b"\0")
     # la lista no cambia de largo: primero con direcciones altas para medir
     n = 0x100 + len(carga([0xFFFF] * 6)); dirs = []; p = n + 16
     for x in pk: dirs.append(p); p += len(x)
     c = carga(dirs).ljust(n + 16 - 0x100, b"\0"); assert len(c) == n + 16 - 0x100
-    com = c + b"".join(pk); com = b"\0\5" + struct.pack("<H", len(com)) + bytes(12) + com; print("RONIN.COM %d bytes de 48896 (%s)" % (len(com), " ".join(str(len(x)) for x in pk))); assert len(com) <= 48896
-    open(car + "/RONIN.COM", "wb").write(com); f = [("RONIN.COM", com), ("EXDOS.INI", b"LOAD RONIN.COM\r\n")]; D = disco.fat12(f); assert disco.lee(D) == dict(f); open(car + "/ronin_enterprise.img", "wb").write(D)
-    pickle.dump((s, bytes(m), dict(mus=mus, ff=ff, fd=fd, dirs=dirs, pk=pk, com=com, trozos=[(a, c) for a, _, c in tro])), open(car + "/ronin.pick", "wb")); open(car + "/ronin.rst", "w").write(open(T + "/j.rst").read()); open(car + "/ronin.map", "w").write(open(T + "/j.map").read())
+    com = c + b"".join(pk); assert 0x7F00 < len(com) <= 48896; dat = com[0x3F00:]; com = b"\0\5" + struct.pack("<H", 0x3F00) + bytes(12) + com[:0x3F00]; print("RONIN.COM %d + RONIN.DAT %d, de 48896 (%s)" % (len(com), len(dat), " ".join(str(len(x)) for x in pk)))
+    open(car + "/RONIN.COM", "wb").write(com); open(car + "/RONIN.DAT", "wb").write(dat); f = [("RONIN.COM", com), ("RONIN.DAT", dat), ("EXDOS.INI", b"LOAD RONIN.COM\r\n")]; D = disco.fat12(f); assert disco.lee(D) == dict(f); open(car + "/ronin_enterprise.img", "wb").write(D)
+    pickle.dump((s, bytes(m), dict(mus=mus, ff=ff, fd=fd, dirs=dirs, pk=pk, com=com, dat=dat, trozos=[(a, c) for a, _, c in tro])), open(car + "/ronin.pick", "wb")); open(car + "/ronin.rst", "w").write(open(T + "/j.rst").read()); open(car + "/ronin.map", "w").write(open(T + "/j.map").read())
 if __name__ == "__main__": compila(sys.argv[1], [x for x in sys.argv[2:] if x.startswith("-D")])

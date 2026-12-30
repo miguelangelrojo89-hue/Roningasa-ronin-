@@ -1,10 +1,44 @@
-; Cargador: el .com entra entero en 0100 (paginas 0, 1 y 2). Aqui se busca un cuarto trozo de memoria, se para el sistema,
+; Cargador: RONIN.COM ocupa solo la pagina 0 y trae el mismo el resto, RONIN.DAT, a las paginas 1 y 2, en memoria que pide
+; al sistema. (Un .com de tres paginas acaba en el trozo FF, el del sistema, que le escribe encima al arrancar.)
+; Luego se comprueba lo leido, se busca un cuarto trozo de memoria, se para el sistema,
 ; se descomprime todo en su sitio y se salta al juego, que ya no vuelve al sistema (para salir, el boton de reinicio).
 	.module carga
 	.area _CARGA (ABS)
 	.org	0x0100
-	di
+	.include "cte.inc"
 	ld	sp,#0x0100
+	call	pide			; dos trozos para las paginas 1 y 2
+	out	(0xB1),a
+	call	pide
+	out	(0xB2),a
+	ei
+	ld	a,#77
+	ld	de,#nombre
+	rst	0x30			; abrir
+	.db	1
+	ld	(err),a
+	or	a
+	jr	nz,0$
+	ld	a,#77
+	ld	de,#0x4000
+	ld	bc,#DATOS1
+	rst	0x30			; leer
+	.db	6
+	ld	(err+1),a
+	ld	a,#77
+	ld	de,#0x8000
+	ld	bc,#DATOS2
+	rst	0x30
+	.db	6
+	ld	(err+2),a
+	ld	a,#77
+	rst	0x30			; cerrar
+	.db	3
+0$:	di
+	ld	hl,#CARGA0		; lo que ha llegado, tiene que sumar lo que toca
+	ld	de,#CARGAN
+	call	suma
+	ld	(res),bc
 	in	a,(0xB0)
 	ld	(sa),a
 	in	a,(0xB1)
@@ -41,6 +75,22 @@
 3$:	call	busca			; y un cuarto trozo para el juego
 	ld	(sd),a
 	jp	hay
+pide:	rst	0x30
+	.db	24
+	or	a
+	ld	a,c
+	ret	z
+	ld	a,(repu)		; si no hay libres, los de video de mas abajo, que ahora no usa nadie
+	ld	c,a
+	inc	a
+	ld	(repu),a
+	ld	a,c
+	ret
+repu:	.db	0xFC
+nombre:	.db	9
+	.ascii	"RONIN.DAT"
+err:	.db	0,0,0
+res:	.dw	0
 muda:	ld	de,#0xC000
 	ld	bc,#0x4000
 	ldir
@@ -115,6 +165,11 @@ hay:	xor	a			; sonido fuera
 	out	(0x83),a
 	ld	a,#0xC8
 	out	(0x83),a
+	ld	bc,(res)
+	ld	hl,#CARGAS
+	or	a
+	sbc	hl,bc
+	jp	nz,informe
 	ld	ix,#lista		; todo a su sitio
 4$:	ld	a,4 (ix)
 	or	a
@@ -162,6 +217,110 @@ hay:	xor	a			; sonido fuera
 	jp	0xC000
 salto:	out	(0xB0),a
 	jp	0x0100
+suma:	push	hl			; BC = suma de DE bytes desde HL
+	ld	bc,#0
+1$:	ld	a,(hl)
+	inc	hl
+	add	a,c
+	ld	c,a
+	ld	a,b
+	adc	a,#0
+	rlca
+	ld	b,a
+	dec	de
+	ld	a,d
+	or	e
+	jr	nz,1$
+	pop	hl
+	ret
+informe:				; no ha llegado bien: se cuenta en pantalla y ahi se queda
+	ld	a,#0xFD
+	out	(0xB3),a
+	ld	hl,#0xC000
+	ld	de,#0xC001
+	ld	(hl),#0
+	ld	bc,#8399
+	ldir
+	ld	hl,#texto		; texto con 1 = salto de linea, 2 + direccion = numero en hexadecimal
+	ld	de,#0xC000
+	ld	(ren),de
+1$:	ld	a,(hl)
+	inc	hl
+	or	a
+	jr	z,4$
+	dec	a
+	jr	z,2$
+	dec	a
+	jr	z,3$
+	add	a,#2
+	call	letra
+	jr	1$
+2$:	push	hl
+	ld	hl,(ren)
+	ld	de,#420
+	add	hl,de
+	ld	(ren),hl
+	ex	de,hl
+	pop	hl
+	jr	1$
+3$:	ld	c,(hl)
+	inc	hl
+	ld	b,(hl)
+	inc	hl
+	ld	a,(bc)
+	call	hexa
+	jr	1$
+4$:	ld	a,#0xFE
+	out	(0xB3),a
+	ld	hl,#lineas
+	ld	de,#0xC100
+	ld	bc,#112
+	ldir
+	ld	a,#0x10
+	out	(0x82),a
+5$:	jr	5$
+hexa:	push	af
+	rrca
+	rrca
+	rrca
+	rrca
+	call	1$
+	pop	af
+1$:	and	#15
+	add	a,#48
+	cp	#58
+	jr	c,letra
+	add	a,#7
+letra:	push	hl			; A en DE (pagina 3 = FD), 42 bytes por linea
+	push	bc
+	push	de
+	sub	#32
+	ld	l,a
+	ld	h,#0
+	add	hl,hl
+	add	hl,hl
+	add	hl,hl
+	ld	bc,#fuente
+	add	hl,bc
+	ld	b,#8
+1$:	ld	a,(hl)
+	ld	(de),a
+	inc	hl
+	push	hl
+	ld	hl,#42
+	add	hl,de
+	ex	de,hl
+	pop	hl
+	djnz	1$
+	pop	de
+	inc	de
+	pop	bc
+	pop	hl
+	ret
+ren:	.dw	0
+fuente:	.include "fuente.inc"
+texto:	.include "texto.inc"
+lineas:	.include "lineas.inc"
 deslz:
 	.include "deslz.inc"
 sb:	.db	0

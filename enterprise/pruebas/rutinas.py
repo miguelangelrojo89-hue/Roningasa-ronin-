@@ -1,6 +1,7 @@
 """Prueba las rutinas de motor.s y carga.s en el simulador de Z80 de sdcc (sz80), cada una contra lo que deberia salir.
 Uso: rutinas.py CARPETA d|f|m|s   (la carpeta donde build.py dejo RONIN.COM)"""
-import importlib.util, os, pickle, random, re, subprocess, sys
+import importlib.util, os, pickle, random, re, struct, subprocess, sys
+from PIL import Image
 AQ = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, AQ + "/../src"); import build, genera, graficos as G
 S, IMG, X = pickle.load(open(sys.argv[1] + "/ronin.pick", "rb")); T = sys.argv[1]; w = lambda v: bytes([v & 255, v >> 8 & 255])
 def ihx(n, m):
@@ -119,12 +120,16 @@ def musica():
     with ThreadPoolExecutor(4) as e: [print(x) for x in e.map(tema, range(1, 9))]; [print(x) for x in e.map(efecto, range(len(so.EFECTOS)))]
 def sistema():
     """el cargador, trozo a trozo; el arranque; y la interrupcion"""
-    com = X["com"][16:]; m = bytearray(65536); m[0x100:0x100 + len(com)] = com; q = open(T + "/carga.lst").read(); et = lambda n: int(re.search(r"([0-9A-F]{6})[^\n]*?\d+ %s:" % re.escape(n), q)[1], 16); fin = et("deslz"); ent = ["set mem inputs 0xb%d 0x%x" % x for x in ((0, 0xF8), (1, 0xF9), (2, 0xFA))]
+    com = X["com"][16:] + X["dat"]; assert len(X["com"]) == 0x3F10; m = bytearray(65536); ex = bytes.fromhex("e37e23e3e52a5800772373237223712370232258 00e1af0ef9c9"); m[0x30:0x30 + len(ex)] = ex; m[0x58] = 0x60      # en 0030, un sistema de mentira que apunta lo que se le pide
+    m[0x100:0x100 + len(com)] = com; q = open(T + "/carga.lst").read(); et = lambda n: int(re.search(r"([0-9A-F]{6})[^\n]*?\d+ %s:" % re.escape(n), q)[1], 16); fin = et("deslz"); ent = ["set mem inputs 0xb%d 0x%x" % x for x in ((0, 0xF8), (1, 0xF9), (2, 0xFA))]
     o = sim("carga", m, 0x100, 0xC000, ent, (TODO,))[0]; r = vuelca(o); p = vuelca(sim("carga2", m, 0x100, 0xC000, ent, ("dump /h outputs 0x80 0xbf 32",))[0])
     print("cargador: segundos %.1f;" % (int(re.search(r"Simulated (\d+) ticks", o)[1]) / 4e6), "puertos", {hex(k): hex(p[k]) for k in (0xB1, 0xB3, 0x82, 0x83)}); arr = IMG[0x8000:0x8000 + S["l__ARR"]]; print("arranque en su sitio", all(r[0xC000 + i] == arr[i] for i in range(5, len(arr)) if not 0x103 <= i <= 0x105), "segmentos", [hex(r[0xC100 + i]) for i in (3, 4, 5)], "salto", bytes(r[0xC000 + i] for i in range(5)).hex())
     for (d, s), k, t in zip(X["trozos"], X["dirs"], X["pk"]): assert com[k - 0x100:k - 0x100 + len(t)] == t and genera.CG.deslz(t) == d
     print("los %d trozos, bien; el ultimo empieza en %x" % (len(X["pk"]), X["dirs"][5])); assert X["dirs"][5] >= 0x8000
     q6 = sim("trozos", m, 0x100, m.index(b"\xDD\x6E\x00", 0x100), ent, ("dump /h outputs 0xb0 0xb3 4",) * 5) + sim("trozos", m, 0x100, m.index(b"\xDD\x6E\x05", 0x100), ent, ("dump /h outputs 0xb0 0xb3 4",)); va = [vuelca(x)[0xB3] for x in q6]; assert va == [0xFB, 0xFC, 0xFE, 0xFF, 0xFD, 0xFC], [hex(x) for x in va]; print("cada trozo va a su segmento:", [hex(x) for x in va])
+    r = vuelca(sim("pide", m, 0x100, et("hay"), ent, (TODO,))[0]); a = [bytes(r[0x60 + i * 5 + j] for j in range(5)) for i in range(6)]; assert [x[0] for x in a] == [24, 24, 1, 6, 6, 3] and r[0x58] == 0x7E; n = a[2][1] | a[2][2] << 8; assert bytes(m[n:n + 10]) == b"\x09RONIN.DAT"
+    assert a[3][1:] == struct.pack("<HH", 0x4000, 0x4000) and a[4][1:] == struct.pack("<HH", 0x8000, len(X["dat"]) - 0x4000); print("al sistema se le pide: 2 trozos, abrir, leer 4000 y 8000, cerrar")
+    z = bytearray(m); z[0x9000] ^= 1; sim("mal", z, 0x100, et("informe"), ent); inf = vuelca(sim("mal", z, 0x100, m.index(b"\x18\xFE", et("informe")), ent, (TODO,))[0]); im = Image.new("L", (336, 190)); im.putdata([255 if inf[0xC000 + y * 42 + x // 8] >> (7 - x % 8) & 1 else 0 for y in range(190) for x in range(336)]); im.save(T + "/aviso.png"); print("con un byte cambiado, avisa")
     v = lambda r: [r[et(n)] for n in ("sa", "sb", "sc", "sd")]; hay = et("hay"); entra = lambda *x: ["set mem inputs 0xb%d 0x%x" % (i, y) for i, y in enumerate(x)]      # segun donde haya cargado el sistema
     for pu in ((0xF8, 0xF9, 0xFA), (0xF8, 0xFD, 0xFE), (0xFC, 0xFB, 0xFA), (0xFE, 0xFD, 0xFC), (0x40, 0xFE, 0xF9), (0xF8, 0xF9, 0xFF)):
         r = vuelca(sim("muda", m, 0x100, hay, entra(*pu), (TODO,))[0]); k = v(r); p = vuelca(sim("muda", m, 0x100, hay, entra(*pu), ("dump /h outputs 0xb0 0xb3 4",))[0]); assert len(set(k)) == 4 and max(k) < 0xFC and min(k) >= 0x20 and p[0xB3] == k[3], k
