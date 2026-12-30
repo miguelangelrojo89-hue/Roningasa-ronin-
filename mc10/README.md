@@ -8,7 +8,7 @@ El [manual en PDF](manual/el_roningasa_ronin_alice_manual.pdf) cuenta la histori
 
 Las capturas están dibujadas en un PC con la memoria de pantalla que deja el programa y los colores del núcleo; no son fotos.
 
-En una MiSTer carga y arranca. Las dos primeras versiones se veían mal allí, siempre en lo que estaba guardado de $8000 en adelante; desde la tercera no se usa esa zona, y allí se ve bien. La cuarta (pone V4 en el menú) añade el Shogun y falta probarla en la máquina. No se ha probado en una máquina de verdad.
+En una MiSTer carga y arranca. Las dos primeras versiones se veían mal allí, siempre en lo que estaba guardado de $8000 en adelante; desde la tercera no se usa esa zona, y allí se ve bien. La cuarta (pone V4 en el menú) añade el Shogun y también va bien en la MiSTer. No se ha probado en un Alice de verdad.
 
 ## Cargar en la MiSTer
 

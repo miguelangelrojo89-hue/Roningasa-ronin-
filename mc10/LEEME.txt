@@ -18,4 +18,4 @@ M  musica si o no       Tambien con el mando
 Los 19 niveles y el combate final con el Shogun.
 Desde la version 3 no usa la memoria de $8000 en adelante, que en la MiSTer se veia mal.
 En el menu tiene que poner V4, abajo a la derecha.
-La version 3 esta probada en una MiSTer; la 4, que anade el Shogun, todavia no.
+Probado en una MiSTer.
