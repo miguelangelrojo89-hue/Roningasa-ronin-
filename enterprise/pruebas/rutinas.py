@@ -124,7 +124,11 @@ def sistema():
     print("cargador: segundos %.1f;" % (int(re.search(r"Simulated (\d+) ticks", o)[1]) / 4e6), "puertos", {hex(k): hex(p[k]) for k in (0xB1, 0xB3, 0x82, 0x83)}); arr = IMG[0x8000:0x8000 + S["l__ARR"]]; print("arranque en su sitio", all(r[0xC000 + i] == arr[i] for i in range(5, len(arr)) if not 0x103 <= i <= 0x105), "segmentos", [hex(r[0xC100 + i]) for i in (3, 4, 5)], "salto", bytes(r[0xC000 + i] for i in range(5)).hex())
     for (d, s), k, t in zip(X["trozos"], X["dirs"], X["pk"]): assert com[k - 0x100:k - 0x100 + len(t)] == t and genera.CG.deslz(t) == d
     print("los %d trozos, bien; el ultimo empieza en %x" % (len(X["pk"]), X["dirs"][5])); assert X["dirs"][5] >= 0x8000
-    ent[2] = "set mem inputs 0xb2 0xfc"; f2 = et("falta"); sim("carga64", m, 0x100, f2, ent); print("con 64 K avisa: bien")
+    v = lambda r: [r[et(n)] for n in ("sa", "sb", "sc", "sd")]; hay = et("hay"); entra = lambda *x: ["set mem inputs 0xb%d 0x%x" % (i, y) for i, y in enumerate(x)]      # segun donde haya cargado el sistema
+    for pu in ((0xF8, 0xF9, 0xFA), (0xF8, 0xFD, 0xFE), (0xFC, 0xFB, 0xFA), (0xFE, 0xFD, 0xFC), (0x40, 0xFE, 0xF9), (0xF8, 0xF9, 0xFF)):
+        r = vuelca(sim("muda", m, 0x100, hay, entra(*pu), (TODO,))[0]); k = v(r); p = vuelca(sim("muda", m, 0x100, hay, entra(*pu), ("dump /h outputs 0xb0 0xb3 4",))[0]); assert len(set(k)) == 4 and max(k) < 0xFC and min(k) >= 0x20 and p[0xB3] == k[3], k
+        for i, x in enumerate(pu): assert (k[i] == x) if x < 0xFC else p[0xB0 + i] == k[i], (pu, k, p)
+        print("cargado en", [hex(x) for x in pu], "queda en", [hex(x) for x in k])
     m = bytearray(IMG); m[0x103:0x106] = b"\xF9\xFA\xF8"; m[S["s__DATA"]:S["s__DATA"] + S["l__DATA"]] = b"\xAA" * S["l__DATA"]; o = sim("arr", m, 0x100, S["_main"], pasos=(TODO,))[0]; r = vuelca(o); D = S["s__DATA"]; mm = [(0 if i & 0xAA else 0xAA) | (0 if i & 0x55 else 0x55) for i in range(256)]; ch = S["_tabla"] + 1
     resto = [i for i in range(D + 256, D + S["l__DATA"]) if r[i]]; print("arranque: tabla", [r[S["_masc"] + i] for i in range(256)] == mm, "voces", [i - ch for i in resto], "salto", hex(r[0x38]), r[0x39] | r[0x3A] << 8 == S["_isr"])
     z = M(); z.m[S["_pide"]] = 1; z.m[S["_tabla"]] = 0x55; z.m[genera.MUS:genera.MUS + len(X["mus"])] = X["mus"]; z.c += b"\x01\x34\x12\x11\x78\x56\x21\xbc\x9a\xdd\x21\xf0\xde\xfd\x21\x11\x22\x3e\x5a\x37\xcd" + w(S["_isr"]) + b"\xf3\xf5\xc5\xd5\xe5\xdd\xe5\xfd\xe5"; z.m[0x3C00:0x3C00 + len(z.c)] = z.c

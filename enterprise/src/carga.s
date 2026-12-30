@@ -7,49 +7,79 @@
 	ld	sp,#0x0100
 	in	a,(0xB0)
 	ld	(sa),a
-	ld	d,a
 	in	a,(0xB1)
 	ld	(sb),a
-	ld	e,a
 	in	a,(0xB2)
 	ld	(sc),a
-	ld	c,a
-	ld	a,d			; ninguno puede ser de los de video (menos de 128 K)
+	ld	a,(sa)			; el sistema puede haber cargado esto en los trozos de video: entonces se muda
 	cp	#0xFC
-	jr	nc,falta
-	ld	a,e
+	jr	c,1$
+	call	busca
+	ld	(sa),a
+	ld	hl,#0
+	call	muda
+	ld	a,(sa)
+	out	(0xB0),a
+1$:	ld	a,(sb)
 	cp	#0xFC
-	jr	nc,falta
-	ld	a,c
+	jr	c,2$
+	call	busca
+	ld	(sb),a
+	ld	hl,#0x4000
+	call	muda
+	ld	a,(sb)
+	out	(0xB1),a
+2$:	ld	a,(sc)
 	cp	#0xFC
-	jr	nc,falta
-	ld	b,#0xFC
-1$:	dec	b			; otro trozo que sea memoria de verdad
-	ld	a,b
+	jr	c,3$
+	call	busca
+	ld	(sc),a
+	ld	hl,#0x8000
+	call	muda
+	ld	a,(sc)
+	out	(0xB2),a
+3$:	call	busca			; y un cuarto trozo para el juego
+	ld	(sd),a
+	jp	hay
+muda:	ld	de,#0xC000
+	ld	bc,#0x4000
+	ldir
+	ret
+busca:	ld	hl,#prox		; siguiente trozo libre por debajo de los de video que sea memoria de verdad; queda en la pagina 3
+1$:	dec	(hl)
+	ld	a,(hl)
 	cp	#0x20
 	jr	c,falta
-	cp	c
+	ld	b,a
+	ld	a,(sa)
+	cp	b
 	jr	z,1$
-	cp	d
+	ld	a,(sb)
+	cp	b
 	jr	z,1$
-	cp	e
+	ld	a,(sc)
+	cp	b
 	jr	z,1$
+	ld	a,b
 	out	(0xB3),a
-	ld	hl,#0xC000
-	ld	(hl),#0x55
-	inc	hl
-	ld	(hl),#0xAA
-	dec	hl
-	ld	a,(hl)
+	ld	de,#0xC000
+	ld	a,#0x55
+	ld	(de),a
+	inc	de
+	cpl
+	ld	(de),a
+	dec	de
+	ld	a,(de)
 	cp	#0x55
 	jr	nz,1$
-	ld	(hl),#0xAA
-	ld	a,(hl)
+	cpl
+	ld	(de),a
+	ld	a,(de)
 	cp	#0xAA
 	jr	nz,1$
 	ld	a,b
-	ld	(sd),a
-	jr	hay
+	ret
+prox:	.db	0xFC
 falta:	ld	a,#9			; no hay 128 K: borde rojo y al sistema
 	out	(0x81),a
 	ld	bc,#0
