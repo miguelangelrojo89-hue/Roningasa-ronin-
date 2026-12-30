@@ -90,6 +90,8 @@ int main(int c,char**v){
 #ifdef AUTO
   if(!strcmp(v[1],"auto")){ i=atoi(v[2]); empieza(); while(i--) if(vuelta()) empieza(); printf("bien\n"); }
 #endif
+  if(!strcmp(v[1],"traza")){ int n=atoi(v[2]),q; unsigned z=n*7919+1; lvl=n; load(1); nuevo=0;   /* teclas al azar y, tras cada paso, como queda todo: para rutinas.py r */
+    for(i=0;i<atoi(v[3]);i++){ if(!(i%6)){ z=z*1103515245u+12345u; q=(z>>16)&15; k=(q&1?16:q&2?2:0)|((q&12)==4?4:(q&12)==8?128:0)|((z>>21)&1?64:0); } if(!(i&255)){ haskey=1; lives=5; } pk=(i&7)?pk:0; q=k; tick(); nuevo=0; printf("%02x%02x%02x%02x%02x%02x%02x%02x\n",q,(uc)p.x,(uc)p.y,(uc)en[0].x+(uc)en[1].x*16&255,score&255,(rs>>8^rs)&255,(uc)(lvl+state*32),(uc)(lives+bhp*8+bx0)); } return 0; }
   if(!strcmp(v[1],"menu")){ guion=1; pre=v[2]; menu(); printf("sale del menu; musica %d, tema %d\n",musica,tema); }
   return 0;
 }

@@ -1,5 +1,5 @@
 """Prueba las rutinas de motor.s y carga.s en el simulador de Z80 de sdcc (sz80), cada una contra lo que deberia salir.
-Uso: rutinas.py CARPETA d|f|m|s   (la carpeta donde build.py dejo RONIN.COM)"""
+Uso: rutinas.py CARPETA d|f|m|s|r PC (r necesita el programa de pc.py)   (la carpeta donde build.py dejo RONIN.COM)"""
 import importlib.util, os, pickle, random, re, struct, subprocess, sys
 from PIL import Image
 AQ = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, AQ + "/../src"); import build, genera, graficos as G
@@ -140,4 +140,40 @@ def sistema():
     z = M(); z.m[S["_pide"]] = 1; z.m[S["_tabla"]] = 0x55; z.m[genera.MUS:genera.MUS + len(X["mus"])] = X["mus"]; z.c += b"\x01\x34\x12\x11\x78\x56\x21\xbc\x9a\xdd\x21\xf0\xde\xfd\x21\x11\x22\x3e\x5a\x37\xcd" + w(S["_isr"]) + b"\xf3\xf5\xc5\xd5\xe5\xdd\xe5\xfd\xe5"; z.m[0x3C00:0x3C00 + len(z.c)] = z.c
     z.m[0x3C00 + len(z.c)] = 0; o, o2 = [sim("isr", z.m, 0x3C00, 0x3C00 + len(z.c), ["set mem inputs 0xb3 0x77", "set mem inputs 0xb5 0xf7", "set mem inputs 0xb6 0xfe"], (q,))[0] for q in (TODO, "dump /h outputs 0x80 0xbf 32")]; r = vuelca(o); p = vuelca(o2)
     print("interrupcion: registros", bytes(r[i] for i in range(0x3FE2, 0x3FF0)).hex(), "tics", r[S["_tics"]], "pide", r[S["_pide"]], "tabla", hex(p[0x82]), "pagina 3", hex(p[0xB3]), "aviso", hex(p[0xB4]), "teclas", {r[S["_tec"] + i] for i in range(10)}, "mando", r[S["_mando"]], "tiempo", re.search(r"Simulated (\d+) ticks", o)[1])
-if __name__ == "__main__": dict(d=dibujos, f=fondo, m=musica, s=sistema)[sys.argv[2]]()
+def dire(n):
+    return S["_" + n] if "_" + n in S else int(re.search(r"([0-9A-F]{5,6})\s+\d+ _%s::?\s" % n, open(T + "/ronin.rst").read())[1], 16)
+def tablas():
+    """las dos tablas de lineas, hechas por el codigo del sdcc: tienen que ser gemelas y llevar los colores en su sitio"""
+    m = bytearray(IMG); m[0x103:0x106] = b"\xF9\xFA\xF8"; c = b"".join(b"\xCD" + w(dire(n)) for n in ("inicia", "lineas", "marco")); m[0x3C00:0x3C00 + len(c)] = c; r = None
+    def corre(m, ini, fin): r = vuelca(sim("tab", m, ini, fin, pasos=(TODO,))[0]); return bytearray(r[i] for i in range(65536))
+    m = corre(m, 0x3C00, 0x3C03); R = random.Random(5); cie = bytes(R.randrange(256) for _ in range(165)); tono = bytes(R.randrange(8) for _ in range(15)); q = dire("cie"); m[q:q + 165] = cie; q = dire("tono"); m[q:q + 15] = tono; m[dire("bphase")] = 1; m = corre(m, 0x3C03, 0x3C00 + len(c))
+    C = lambda n: int(re.search(r"#define C_%s (\d+)" % n, open(AQ + "/../src/datos.h").read())[1]); A, B = [[bytes(m[0xC000 + b + 16 * i:0xC010 + b + 16 * i]) for i in range(203)] for b in (128, 0xD30)]; fijos = bytes(C(n) for n in ("BLANCO", "AMARI", "NARAN", "PIEL"))
+    for y, (a, b) in enumerate(zip(A, B)):
+        if y < 165: x = bytes([255, 0x52, 11, 53]), y * 84, bytes([cie[y]]) + fijos + bytes(G.SUELO[tono[y // 11]])
+        elif y < 197: n = y - 165; x = bytes([255, 0x32, 11, 53]), 13860 + 84 * (n - 1 if 0 < n < 31 else 0), None
+        else: assert a == b; continue
+        for t, mas in ((a, 0), (b, 0x4000 if y < 165 else 0)): assert t[:4] == x[0] and t[4] | t[5] << 8 == x[1] + mas and not t[6] | t[7] and (x[2] is None or t[8:] == x[2]), (y, t.hex(" "))
+        assert a[8:] == b[8:]
+        if y in (165, 196): assert a[8] == C("ROJO")
+        elif 168 <= y < 194: assert a[8] == C("NAVY") and a[9] in (C("BLANCO"), C("CLARO"), C("GRIS")), (y, a.hex(" "))
+    assert sum(256 - a[0] for a in A) == sum(256 - b[0] for b in B) == 312; print("tablas de lineas: las dos bien, 312 lineas")
+def reglas(pc, n, pasos=1500):
+    """las reglas, tal como las traduce el sdcc, contra las mismas en el PC: mismas teclas, mismo resultado en cada paso. Sin sonido ni dibujo"""
+    o = subprocess.run([pc, "traza", str(n), str(pasos)], capture_output=True, text=True, timeout=60); L = [bytes.fromhex(x) for x in o.stdout.split("\n") if re.fullmatch("[0-9a-f]{16}", x)]; assert len(L) == pasos, o.stderr[-500:]
+    m = bytearray(IMG); m[0x103:0x106] = b"\xF9\xFA\xF8"; D = dire
+    for f in ("sonido", "pontema", "baldosa"): m[D(f)] = 0xC9
+    ld = lambda a: b"\x3A" + w(a); K, LOG = 0x8000, 0x8000 + pasos; m[K:K + pasos] = bytes(x[0] for x in L); P_, E_ = D("p"), D("en"); T_ = re.search(r"typedef struct\{([^}]*)\} En", open(AQ + "/../src/juego.c").read())[1]; te = len(re.findall(r"\b\w+(?=[,;])", T_))
+    st = lambda *c: b"".join(c) + b"\x12\x13"                                       # a lo apuntado por DE
+    cuerpo = b"\xE1\x7E\x23\xE5\x32" + w(D("k")) + ld(0x3BF0) + b"\xE6\x07\x20\x04\xAF\x32" + w(D("pk")) + ld(0x3BF0) + b"\xB7\x20\x0A\x3E\x01\x32" + w(D("haskey")) + b"\x3E\x05\x32" + w(D("lives")) + b"\xCD" + w(D("tick")) + b"\xAF\x32" + w(D("nuevo")) + b"\xED\x5B\xF2\x3B"
+    cuerpo += st(ld(P_)) + st(ld(P_ + 1)) + st(ld(E_ + te) + b"\x87\x87\x87\x87\x47" + ld(E_) + b"\x80") + st(ld(D("score"))) + st(ld(D("rs")) + b"\x47" + ld(D("rs") + 1) + b"\xA8") + st(ld(D("state")) + b"\x87\x87\x87\x87\x87\x47" + ld(D("lvl")) + b"\x80") + st(ld(D("bhp")) + b"\x87\x87\x87\x47" + ld(D("lives")) + b"\x80\x47" + ld(D("bx0")) + b"\x80")
+    cuerpo += b"\xED\x53\xF2\x3B\x21\xF0\x3B\x34\x2A\xF4\x3B\x2B\x22\xF4\x3B\x7C\xB5"
+    c = b"\xCD" + w(D("inicia")) + b"\x3E" + bytes([n]) + b"\x32" + w(D("lvl")) + b"\x3E\x01\xCD" + w(D("load")) + b"\xAF\x32" + w(D("nuevo")) + b"\x21" + w(K) + b"\xE5"; v = 0x3B00 + len(c); c += cuerpo; c += b"\xC2" + w(v) + b"\0"; assert len(c) < 0xF0
+    m[0x3B00:0x3B00 + len(c)] = c; m[0x3BF0] = 0; m[0x3BF2:0x3BF6] = w(LOG) + w(pasos); r = vuelca(sim("reg%d" % n, m, 0x3B00, 0x3B00 + len(c) - 1, pasos=(TODO,))[0])
+    for i, x in enumerate(L):
+        y = bytes(r[LOG + i * 7 + j] for j in range(7)); assert y == x[1:], "nivel %d, paso %d: Z80 %s, PC %s" % (n + 1, i, y.hex(), x[1:].hex())
+    return len({x[1:3] for x in L})
+def todas():
+    from concurrent.futures import ThreadPoolExecutor; tablas()
+    with ThreadPoolExecutor(4) as e: v = list(e.map(lambda n: reglas(sys.argv[3], n), range(20)))
+    print("reglas: 20 niveles iguales que en el PC; sitios pisados", v)
+if __name__ == "__main__": dict(d=dibujos, f=fondo, m=musica, s=sistema, r=todas)[sys.argv[2]]()

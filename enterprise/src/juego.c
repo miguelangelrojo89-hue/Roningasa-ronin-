@@ -38,7 +38,7 @@ static u8 buf; static u16 lfin[2],ult; static u8 lista[2][240];
 /* ---------- las lineas del Nick: 16 bytes por linea; una tabla por pantalla, en el segmento FE ---------- */
 static u8 pl[8], cie[165], tono[GH], bar, bcie;
 static u16 tab(u8 b,u8 y){ return (b?FONDO+LPTB:FONDO+LPTA)+((u16)y<<4); }
-static void linea(u16 t,u8 modo,u16 dir){ u8 i; u8*q=P8(t); q[0]=255; q[1]=modo; q[2]=11; q[3]=53; q[4]=dir; q[5]=dir>>8; q[6]=q[7]=0; for(i=0;i<8;i++) q[8+i]=pl[i]; }
+static void linea(u16 t,u8 modo,u16 dir){ u8 i=8; u8*q=P8(t); const u8*c=pl; *q++=255; *q++=modo; *q++=11; *q++=53; *q++=dir; *q++=dir>>8; *q++=0; *q++=0; do *q++=*c++; while(--i); }   /* con punteros: con q[8+i] el sdcc 4.2 pierde la suma y los colores van a otro sitio */
 #define M16 0x52
 #define M4 0x32
 #define EN(b) ((b)?0x4000:0)                                                 /* donde ve el Nick cada pantalla */
