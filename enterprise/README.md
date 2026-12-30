@@ -1,0 +1,20 @@
+# El Roningasa Ronin para Enterprise 128
+
+Los 19 niveles y el Shogun, con las mismas reglas que las demás versiones. Necesita 128 K.
+
+- `juego/ronin_enterprise.img`: disquete de 720 K que arranca solo. `juego/RONIN.COM`: el programa suelto.
+- Cada línea de la pantalla lleva sus propios colores: seis paisajes con el cielo degradado y pisos de tonos distintos.
+- El marcador y los textos van en alta resolución, y el movimiento es punto a punto, hasta 50 imágenes por segundo.
+- Ocho músicas y dieciocho efectos en estéreo: cada efecto suena en el lado de la pantalla donde ocurre.
+
+![Capturas](capturas.png)
+
+Las capturas están dibujadas en un PC a partir de la memoria de vídeo del juego.
+
+## Compilar y probar
+
+```bash
+python3 -B src/build.py CARPETA
+```
+
+Hacen falta sdcc, gcc y Python 3 con pillow y numpy. En `pruebas/`: `pc.py` compara las reglas con las del QL y saca las capturas, y `rutinas.py` prueba en un simulador de Z80 los dibujos, el fondo, el sonido y el cargador.

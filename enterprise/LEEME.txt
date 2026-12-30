@@ -1,0 +1,20 @@
+EL RONINGASA RONIN - ENTERPRISE 128 (version de prueba)
+
+Hace falta un Enterprise con 128 K o mas.
+
+EN LA MISTER (core Enterprise)
+ 1. Copia ronin_enterprise.img a la carpeta games/Enterprise de la tarjeta.
+ 2. En el menu del core elige Mount A: y ese disco.
+ 3. Reinicia (Cold Reset). El disco arranca solo.
+ Si no arranca solo, desde el BASIC escribe:
+     LOAD "A:RONIN.COM"
+
+EN OTRO EQUIPO
+ El disco es de 720 K, formato FAT12, el mismo de un PC. RONIN.COM va
+ tambien suelto, por si lo quieres copiar a otro disco o tarjeta.
+
+CONTROLES
+ Joystick, cursores con espacio, o Q A O P y espacio.
+ Arriba salta y sube, abajo se agacha y baja.
+ M: musica si o no.  ESC: mantenlo pulsado para salir al menu.
+ Al salir del juego, reinicia el ordenador.
