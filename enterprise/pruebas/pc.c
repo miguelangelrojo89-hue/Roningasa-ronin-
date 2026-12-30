@@ -14,7 +14,7 @@ static uc*mem(us a){ uc*s; if(a<0x8000) return (uc*)(BASE|a); s=seg[a<0xC000?s2:
 #define P8(a) mem(a)
 #define DIR(p) ((us)(unsigned long)(p))
 #define CEDE cede()
-static uc TRUENO[64],BALD[700],DIB[2600],fina[512],TSP[320]; static us NIVEL[19]; volatile uc pide,tec[10],mando,tema,baja; volatile us tics;
+static uc BALD[700],DIB[2600],fina[512],TSP[320]; static us NIVEL[19]; volatile uc pide,tec[10],mando,tema,baja; volatile us tics;
 #include "juego_pc.h"
 #include "hoja.h"
 u8 px,py,rv,lt,pans,sombr,sombi,sombd,tabla; const u8 segs=0x21,segf=0x22; u16 cs,cd,cl,lis,lis0,lis1,tr0[165];
@@ -77,13 +77,14 @@ static void tecla(int t,int n){ while(n--){ k=t; tick(); if(nuevo) prepara(); el
 #define FOTO(...) do{ sprintf(s,__VA_ARGS__); foto(s); }while(0)
 int main(int c,char**v){
   int i; char s[200]; for(i=0;i<6;i++) seg[(int[]){0xFC,0xFD,0xFE,0xFF,segs,segf}[i]]=calloc(1,16384);
-  memcpy(BALD,BALD0,sizeof BALD0); memcpy(TRUENO,TRUENO0,sizeof TRUENO0); memcpy(DIB,DIB0,sizeof DIB0); memcpy(fina,FINA0,512); memcpy(seg[0xFE],NEGRO0,sizeof NEGRO0); memcpy(seg[0xFF],SFF,sizeof SFF); memcpy(seg[0xFD]+16384-2524,SFD,sizeof SFD); for(i=0;i<19;i++) NIVEL[i]=0x7E00+i;
+  memcpy(BALD,BALD0,sizeof BALD0); memcpy(DIB,DIB0,sizeof DIB0); memcpy(fina,FINA0,512); memcpy(seg[0xFE],NEGRO0,sizeof NEGRO0); memcpy(seg[0xFF],SFF,sizeof SFF); memcpy(seg[0xFD]+16384-2524,SFD,sizeof SFD); for(i=0;i<19;i++) NIVEL[i]=0x7E00+i;
   if(DIR(lista)+480>0x7E00||DIR(BALD)+700>0x7E00||DIR(g)+480>0x7E00||(unsigned long)lista>>16!=BASE>>16) MAL("las variables no caben donde se finge: %p",lista);
   inicia(); if(!strcmp(v[1],"menu")){ ponmenu(1); centro(ALMENU+18,"AFILANDO LA KATANA...",BLA_); muestra(0); sprintf(s,"%s_carga.ppm",v[2]); foto(s); pag2(0xFC); } compila(); printf("dibujos compilados: %d bytes\n",(int)(op-seg[segs])); if(op-seg[segs]>16384) MAL("no caben");
   if(!strcmp(v[1],"compara")){ pila=malloc(1<<20); getcontext(&alla); alla.uc_stack.ss_sp=pila; alla.uc_stack.ss_size=1<<20; alla.uc_link=&aqui; makecontext(&alla,(void(*)(void))ql_main,0); ql_paso(); compara(atoi(v[2]),atoi(v[3]),c>4?atoi(v[4]):0); return 0; }
   if(!strcmp(v[1],"fotos")){ srand(3);
     for(i=0;i<20;i++){ lvl=i; load(1); prepara(); if(i==19){ FOTO("%s_final.ppm",v[2]); tecla(0,152); lives=9; } tecla(16,14); tecla(64,1); tecla(16,12+i); tecla(20,6); tecla(64,3); lives=9; FOTO("%s_%02d.ppm",v[2],i+1); }
-    lvl=2; load(1); prepara(); tecla(16,20); haskey=1; cambia(doorx,doory); cambia(doorx-1,doory); hud|=1; msg=1; rayo=10; tecla(0,3); FOTO("%s_rayo.ppm",v[2]); lvl=19; load(1); prepara(); tecla(0,152); lives=9;
+    lvl=0; load(1); prepara(); p.x=27; p.y=11; quietos(); tecla(4,9); FOTO("%s_sube1.ppm",v[2]); tecla(4,8); FOTO("%s_sube2.ppm",v[2]); lvl=1; load(1); prepara(); p.x=0; p.y=8; quietos(); tecla(4,13); FOTO("%s_sube3.ppm",v[2]);
+    lvl=2; load(1); prepara(); tecla(16,20); haskey=1; cambia(doorx,doory); cambia(doorx-1,doory); hud|=1; msg=1; tecla(0,3); FOTO("%s_abierta.ppm",v[2]); lvl=19; load(1); prepara(); tecla(0,152); lives=9;
     bphase=2; bhp=5; bflash=30; pinta(); bflash=0; tecla(0,60); lives=9; FOTO("%s_f2.ppm",v[2]); bphase=3; bhp=1; bflash=30; pinta(); bflash=0; bst=3; bt1=70; tecla(0,20); FOTO("%s_f3.ppm",v[2]);
     bflash=0; bossDamage(); prepara(); FOTO("%s_victoria.ppm",v[2]); lvl=3; load(1); prepara(); tecla(16,9); state=1; score=4500; nuevo=1; prepara(); FOTO("%s_superado.ppm",v[2]); state=2; nuevo=1; prepara(); FOTO("%s_derrota.ppm",v[2]); }
 #ifdef AUTO

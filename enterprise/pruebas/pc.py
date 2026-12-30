@@ -14,7 +14,6 @@ byt = lambda t: [int(x) for l in re.findall(r"\.db ([\d,]+)", t) for x in l.spli
 o.append("static const u8 BALD0[]={%s},DIB0[]={%s},FINA0[]={%s};" % (nums(byt(trozo("_BALD"))), nums(byt(trozo("_DIB"))), nums(byt(trozo("_fina")))))
 niv = [byt(x) for x in re.split(r"\nnv\d+:", trozo("_NIVEL"))[1:]]; assert len(niv) == 19; o += ["static const u8 NV%d[]={%s};" % (i, nums(x)) for i, x in enumerate(niv)]
 o.append("static const struct{ const u8*d; int n; } NV[19]={%s};" % ",".join("{NV%d,%d}" % (i, len(x)) for i, x in enumerate(niv)))
-o.append("static const u8 TRUENO0[]={%s};" % nums(byt(trozo("_TRUENO"))))
 o.append("static const u8 NEGRO0[]={%s};" % nums(byt(open(SR + "/negro.inc").read())))
 open(T + "/hoja.h", "w").write("\n".join(o))
 j = open(SR + "/juego.c").read().replace("typedef unsigned int u16; typedef int s16;", "typedef unsigned short u16; typedef short s16;").replace("void main(void){", "void principal(void){")

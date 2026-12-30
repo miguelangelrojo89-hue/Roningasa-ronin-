@@ -5,7 +5,7 @@ typedef unsigned char u8; typedef signed char s8; typedef unsigned int u16; type
 #include "datos.h"
 /* ---------- motor.s ---------- */
 #ifndef PC
-extern const u8 BALD[],DIB[],fina[]; extern const u16 NIVEL[19]; extern const u8 TRUENO[]; extern u8 TSP[]; extern volatile u8 pide; extern volatile u16 tics; extern volatile u8 tec[10],mando,tema,baja;
+extern const u8 BALD[],DIB[],fina[]; extern const u16 NIVEL[19]; extern u8 TSP[]; extern volatile u8 pide; extern volatile u16 tics; extern volatile u8 tec[10],mando,tema,baja;
 #define P8(a) ((u8*)(a))
 #define DIR(p) ((u16)(p))
 #define CEDE
@@ -36,7 +36,7 @@ static const s8 JY[5]={0,-3,-7,-8,-5}, JT[9]={0,6,11,15,16,15,11,6,0};
 typedef struct{ u8 x,y,t; } Humo; static Humo humo[4];                    /* nubecillas: solo adorno */
 static u8 buf; static u16 lfin[2],ult; static u8 lista[2][240];
 /* ---------- las lineas del Nick: 16 bytes por linea; una tabla por pantalla, en el segmento FE ---------- */
-static u8 pl[8], cie[165], tono[GH], bar, bcie, rayo;
+static u8 pl[8], cie[165], tono[GH], bar, bcie;
 static u16 tab(u8 b,u8 y){ return (b?FONDO+LPTB:FONDO+LPTA)+((u16)y<<4); }
 static void linea(u16 t,u8 modo,u16 dir){ u8 i; u8*q=P8(t); q[0]=255; q[1]=modo; q[2]=11; q[3]=53; q[4]=dir; q[5]=dir>>8; q[6]=q[7]=0; for(i=0;i<8;i++) q[8+i]=pl[i]; }
 #define M16 0x52
@@ -47,10 +47,9 @@ static void muestra(u8 b){ tabla=(b?LPTB:LPTA)>>4; pide=1; }
 static void apaga(void){ espera(); tabla=0; pide=1; espera(); bias(BIAS); borde(0); }
 static void hlin(u8 y,u8 a,u8 b,u8 c,u8 d){ u8 r=y>0&&y<31?y-1:0; pl[0]=a; pl[1]=b; pl[2]=c; pl[3]=d; linea(tab(0,165+y),M4,GRANDE+(u16)r*84); linea(tab(1,165+y),M4,GRANDE+(u16)r*84); }
 static const u8 GBLA[8]={C_BLANCO,C_BLANCO,C_BLANCO,C_BLANCO,C_CLARO,C_CLARO,C_GRIS,C_GRIS}, GORO[8]={C_CREMA,C_AMARI,C_AMARI,C_AMARI,C_ORO,C_ORO,C_NARAN,C_NARAN}, GVER[8]={C_CREMA,C_VERDE,C_VERDE,C_VERDE,C_VERDE,C_VERDE2,C_VERDE2,C_VERDE2}, GROJ[8]={C_CREMA,C_NARAN,C_NARAN,C_NARAN,C_ROJO,C_ROJO,C_ROJO,C_ROJO}, GCEL[8]={C_BLANCO,C_CELES,C_CELES,C_CELES,C_CELES,C_AZUL,C_AZUL,C_AZUL};
-static const u8 NAVY[8]={C_NAVY,C_NAVY,C_NAVY,C_NAVY,C_NAVY2,C_NAVY,C_NAVY2,C_NAVY2};
 static void marco(void){                                                     /* las 32 lineas del marcador y la cola, en las dos tablas */
   u8 y,i,b; pag3(0xFE); for(i=0;i<4;i++) pl[4+i]=0;
-  for(y=0;y<32;y++) if(y==0||y==31) hlin(y,C_ROJO,0,0,0); else if(y==1||y==30) hlin(y,C_SANGRE,0,0,0); else { i=y<16?y-6:y-19; if(i>7) i=7; hlin(y,NAVY[y>>2],GBLA[i],GORO[i],GVER[i]); }
+  for(y=0;y<32;y++) if(y==0||y==31) hlin(y,C_ROJO,0,0,0); else if(y==1||y==30) hlin(y,C_SANGRE,0,0,0); else { i=y<16?y-6:y-19; if(i>7) i=7; hlin(y,C_NAVY,GBLA[i],GORO[i],GVER[i]); }
   for(b=0;b<2;b++) for(i=0;i<96;i++) P8(tab(b,197))[i]=COLA[i];
   pag3(segf);
 }
@@ -65,9 +64,6 @@ static void barre(void){                                                     /* 
   u8 n,i,y; u8*q; if(bar>=165) return;
   for(n=0;n<15&&bar<165;n++,bar++){ y=bar; pag3(CIELOA[bcie].s); cie[y]=P8(CIELOA[bcie].d)[y]; pag3(0xFE); ponpl(y); q=P8(tab(0,y)); q[8]=pl[0]; for(i=13;i<16;i++) q[i]=pl[i-8]; q=P8(tab(1,y)); q[8]=pl[0]; for(i=13;i<16;i++) q[i]=pl[i-8]; }
   pag3(segf);
-}
-static void brillo(u8 si){                                                  /* relampago lejano: se aclara un poco el cielo que asoma tras las montanas */
-  u8 i,c; pag3(0xFE); for(i=0;i<NTRUENO;i++){ c=si?TRUENO[i]:cie[(u8)(YTRUENO+i)]; P8(tab(0,YTRUENO+i))[8]=c; P8(tab(1,YTRUENO+i))[8]=c; } pag3(segf);
 }
 /* ---------- memoria y letras ---------- */
 static void saca(const Sitio*s,u16 d){ pag3(s->s); cs=s->d; cd=d; deslz(); pag3(segf); }
@@ -353,7 +349,7 @@ static void compila(void){                                                  /* c
 static const u8 RP[4]={4,3,1,0}, RN[11]={5,5,4,4,3,3,2,2,1,1,0}, HAT[4]={9,13,10,14};     /* puntos que faltan para llegar a la casilla */
 static void sprite(u8 n,s16 x,u8 y,u8 w){ if(x<0) x=0; if(x+w>168) x=168-w; px=x; py=y; pon(n); }
 static void pintaJugador(void){
-  u8 n,c=cell(p.x,p.y); s16 q=p.x*6-2,y=p.y*12; s8 h; u8 f=fc&3,mitad=f<2;
+  u8 w=10,n,c=cell(p.x,p.y); s16 q=p.x*6-2,y=p.y*12; s8 h; u8 f=fc&3,mitad=f<2;
   if(p.prone) n=D_P_TUMBA;
   else if(p.my&&p.my<0&&c!='H'&&p.ja==0) n=D_P_SALTA;
   else if(c=='-') n=((p.x^p.y)&1)?D_P_CUERDA1:D_P_CUERDA2;
@@ -362,23 +358,23 @@ static void pintaJugador(void){
   else if(p.swing) n=D_P_TIRA;
   else if(p.mx) n=mitad?((p.x&1)?D_P_ANDA1:D_P_ANDA2):D_P_PIE;
   else n=D_P_PIE;
+  if(n==D_P_TREPA1||n==D_P_TREPA2){ q+=2; w=6; }                            /* trepando es tan ancho como la escalera */
   if(p.face<0&&n!=D_P_TREPA1&&n!=D_P_TREPA2) n++;
   if(p.mx>0) q-=RP[f]; else if(p.mx<0) q+=RP[f];
   c=(3-f)*3; if(p.my>0) y-=c; else if(p.my<0) y+=c;
   h=p.air?JY[p.air]:0; c=f+1; h=(h*c+(p.ja?JY[p.ja]:0)*(4-c))/4; y+=h;
-  sprite(n,q,lin[(u8)y],10);
+  sprite(n,q,lin[(u8)y],w);
 }
 static void pinta(void){
   u8 i,n,d,y; s16 c; En*e; Bu*b; BP*q; s16 bx;
   cuadro++; espera(); usa(buf); borra(); lis=lis0;
   if(state==0){
-    if(boss){ n=bst==1||bst==2?2:bphase-1; if(n!=bcie){ bcie=n; bar=0; } barre(); bias(bflash>27?0x1F:BIAS); }
+    if(boss){ n=bst==1||bst==2?2:bphase-1; if(n!=bcie){ bcie=n; bar=0; } barre(); }
     if(boss&&bshow&&!(bflash&4)){
       n=bst==3?3:bjt?2:(bst==1||bst==2||bwalk)?1:0; if(bst?btx<bx0+1:p.x<bx0) d=1; else d=0;
       c=bx0*6; i=bst==2?1:bphase==1?5:3; i=bmvc<i?(i-bmvc):0; if(bphase>1||bst==2) i=bst==2?i*3:i+(i>>1); i&=~1; if(bmx>0) c-=i; else if(bmx<0) c+=i;
       sprite(D_S0+(n<<1)+d,c&~1,lin[btop()],18);
     }
-    if(!boss&&rayo){ if(!--rayo) rayo=255; if(rayo==9||rayo==4) brillo(1); else if(rayo==6||rayo==1) brillo(0); }
     for(i=0,e=en;i<nen;i++,e++) if(!e->dead){
       d=ec<11?RN[ec]:0; c=e->x*6-2; y=e->y*12; if(e->mx>0) c-=d; else if(e->mx<0) c+=d; else if(e->my) y-=d<<1;
       n=e->mx?(d>3?1:d>1?0:(e->paso&1)?2:0):0; sombi=EX[HAT[e->hat]]; sombd=sombi>>1; sombr=sombi|sombd; sprite(D_E_N0+(n<<1)+(e->face<0),c,lin[y],10);
@@ -396,7 +392,7 @@ static void poneYa(void){ limpialistas(); usa(1); mueve(FONDO,PANT); usa(0); mue
 static void entrada(void){                                                /* prepara la pantalla del nivel, a oscuras */
   u8 i; const Sitio*s;
   if(boss&&state==0){ espera(); usa(buf); mueve(FONDO,PANT); lineas(); muestra(buf); espera(); usa(buf^1); mueve(FONDO,PANT); limpialistas(); marcador(); mensaje(); ult=tics; return; }
-  apaga(); baja=2; usa(0); i=lvl%NPAIS; rayo=!boss&&i==2?200:0; bcie=0; bar=255;
+  apaga(); baja=2; usa(0); i=lvl%NPAIS; bcie=0; bar=255;
   s=boss?&DARENA:&PAISAJE[i]; saca(s,PANT); mueve(PANT,FONDO); leecielo(boss?&CIELOA[0]:&CIELO[i]);
   poneFondo(); poneYa(); marco(); hud=3; msg=1;
   if(state==3){ usa(1); llena(PANT+52*84,68*84,0); grande(58,"EL SHOGUN",BLA_); centro(86,"FINAL",BLA_); centro(101,"PREPARATE",BLA_); usa(0); banda(0,52,64,58,GROJ,86,GCEL,101,GBLA); SUENA(S_GONG); }

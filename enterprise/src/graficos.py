@@ -28,10 +28,11 @@ _NC = "....DD.... ..DDDDDD.. .DDDDDDDD. ...4848... ...4444... "
 NINJA = dict(n0=_NC + "..11111F.. .411111F4. ...111F... ...DDDD... ..DD..DD.. ..DD..DD..",
              n1=_NC + "..11111F.. 4111111F4. ...111F... ...DDDD... ..DD..DD.. .DD....DD.",
              n2=_NC + "..11111F.. ..41114F.. ...111F... ...DDDD... ...DDDD... ....DD....")
+TREPA = "..22.. .22223 222223 4.33.. EEEEC. .EEECC .EEEC4 .9999. .EECC. .33.CC ....33"          # de espaldas, justo el ancho de la escalera
 def dibujos():
     """(nombre, puntos, clase): solo mirando a la derecha; el otro lado lo saca el Enterprise. Clase 1 = ninja, 2 = Shogun, 3 = proyectil, que no se vuelve (el malva es el color de su sombrero)"""
     o = []
-    for k in ("pie", "anda1", "anda2", "tira", "salta", "trepa1", "cuerda1", "cuerda2", "tumba"): o.append(("P_" + k, pasa(G.lee(G.P[k])), 0))
+    for k in ("pie", "anda1", "anda2", "tira", "salta", "trepa1", "cuerda1", "cuerda2", "tumba"): o.append(("P_" + k, hexa(TREPA) if k == "trepa1" else pasa(G.lee(G.P[k])), 0))
     for k in ("n0", "n1", "n2"): o.append(("E_" + k, hexa(NINJA[k]), 1))
     for k, s in G.O.items(): o.append(("O_" + k, pasa(G.lee(s)), 3))
     for n in range(4): o.append(("S%d" % n, pasa(G.shogun(n), SHO), 2))

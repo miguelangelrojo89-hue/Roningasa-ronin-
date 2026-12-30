@@ -14,6 +14,21 @@ def cielo(*claves, al=AL):
         v = v * 255; w = np.clip(v + e, 0, 255); c = min({color(r, g, b) for r in ap(w[0], 7) for g in ap(w[1], 7) for b in ap(w[2], 3)}, key=lambda c: sum(k * (a - b) ** 2 for k, a, b in zip((.6, 1, .5), w, TODOS[c])))
         e = np.clip((w - np.array(TODOS[c])) * .8, -40, 40); o.append(c)
     return bytes(o)
+def cielo_liso(*claves):
+    """el mismo degradado, a franjas lisas: sin lineas sueltas que hagan rayas"""
+    o = []
+    for y in range(AL):
+        for (a, p), (b, q) in zip(claves, claves[1:]):
+            if a <= y <= b: k = (y - a) / max(1, b - a); v = (np.array(p) * (1 - k) + np.array(q) * k) * 255; break
+        o.append(min(range(256), key=lambda c: sum(k * (i - j) ** 2 for k, i, j in zip((.6, 1, .5), v, TODOS[c]))))
+    for alto in range(1, 5):                              # las franjas de menos de cinco lineas se juntan con la de arriba
+        i = 0
+        while i < AL:
+            j = i
+            while j < AL and o[j] == o[i]: j += 1
+            if j - i <= alto and i and j < AL: o[i:j] = [o[i - 1]] * (j - i)
+            i = j
+    return bytes(o)
 def ap(v, n): x = v * n / 255; return {max(0, min(n, int(x))), max(0, min(n, int(x) + 1))}
 def lienzo(al=AL): im = Image.new("L", (AN * 6, al * 3), 0); return im, ImageDraw.Draw(im)
 def baja(im): return np.asarray(im)[1::3, 3::6].astype(int).copy()
@@ -69,15 +84,13 @@ def p_nieve():
     im, d = lienzo(); luna(d, 30, 34, 9, CEL); poli(d, [(20, AL), (92, 44), (100, 44), (AN, 142), (AN, AL)], AZU); poli(d, [(66, 88), (92, 44), (100, 44), (128, 84), (116, 80), (108, 92), (98, 78), (88, 94), (78, 80)], GRI)
     sierra(d, 9, 158, 34, 18, NEG); r = baja(im); estrellas(r, 6, 70, 120, (GRI, CEL)); return r
 PAISAJES = [
- ("noche", p_noche, cielo((0, (.0, .0, .12)), (70, (.05, .08, .38)), (164, (.26, .2, .55)))),
- ("alba", p_alba, cielo((0, (.04, .03, .25)), (60, (.3, .1, .4)), (110, (.62, .24, .34)), (164, (.8, .45, .2)))),
- ("tormenta", p_tormenta, cielo((0, (.02, .06, .1)), (80, (.1, .2, .28)), (164, (.24, .34, .34)))),
- ("bambu", p_bambu, cielo((0, (.0, .08, .08)), (90, (.02, .24, .18)), (164, (.12, .4, .16)))),
- ("ocaso", p_ocaso, cielo((0, (.16, .0, .16)), (70, (.46, .05, .12)), (120, (.72, .24, .02)), (164, (.8, .42, .05)))),
- ("nieve", p_nieve, cielo((0, (.0, .06, .22)), (80, (.06, .22, .46)), (164, (.3, .48, .62)))),
+ ("noche", p_noche, cielo_liso((0, (.0, .0, .12)), (70, (.05, .08, .38)), (164, (.26, .2, .55)))),
+ ("alba", p_alba, cielo_liso((0, (.04, .03, .25)), (60, (.3, .1, .4)), (110, (.62, .24, .34)), (164, (.8, .45, .2)))),
+ ("tormenta", p_tormenta, cielo_liso((0, (.02, .06, .1)), (80, (.1, .2, .28)), (164, (.24, .34, .34)))),
+ ("bambu", p_bambu, cielo_liso((0, (.0, .08, .08)), (90, (.02, .24, .18)), (164, (.12, .4, .16)))),
+ ("ocaso", p_ocaso, cielo_liso((0, (.16, .0, .16)), (70, (.46, .05, .12)), (120, (.72, .24, .02)), (164, (.8, .42, .05)))),
+ ("nieve", p_nieve, cielo_liso((0, (.0, .06, .22)), (80, (.06, .22, .46)), (164, (.3, .48, .62)))),
 ]
-YTRUENO = 88                                               # el resplandor del relampago: solo el cielo, y solo en estas lineas
-TRUENO = cielo((0, (.1, .2, .28)), (88, (.13, .23, .32)), (118, (.3, .4, .52)), (143, (.24, .33, .36)))[YTRUENO:144]
 # en la arena los tonos del suelo son del Shogun hasta el piso (linea 154)
 def arena():
     im, d = lienzo(); luna(d, 119, 66, 27, ROJ)
@@ -87,7 +100,7 @@ def arena():
     P = cpc("pantalla")
     for n in range(5): P.pon_kanji(r, n, 1, 1 + n * 31, 15, 27, ROJ, ROJ, AZU)
     return r
-CIELO_ARENA = [cielo((0, (.0, .0, .14)), (90, (.1, .06, .4)), (154, (.34, .12, .4)), (164, (0, 0, 0))), cielo((0, (.12, .0, .16)), (90, (.36, .06, .24)), (154, (.6, .24, .1)), (164, (0, 0, 0))), cielo((0, (.2, .0, .0)), (90, (.5, .03, .0)), (154, (.8, .3, .0)), (164, (0, 0, 0)))]
+CIELO_ARENA = [cielo_liso((0, (.0, .0, .14)), (90, (.1, .06, .4)), (154, (.34, .12, .4)), (164, (0, 0, 0))), cielo_liso((0, (.12, .0, .16)), (90, (.36, .06, .24)), (154, (.6, .24, .1)), (164, (0, 0, 0))), cielo_liso((0, (.2, .0, .0)), (90, (.5, .03, .0)), (154, (.8, .3, .0)), (164, (0, 0, 0)))]
 ALMENU = 138
 def menu():
     """el sol va con la tinta 3, que cambia en cada linea"""
