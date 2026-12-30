@@ -346,7 +346,8 @@ static void compila(void){                                                  /* c
   pag3(segf);
 }
 /* ---------- dibujo ---------- */
-static const u8 RP[4]={4,3,1,0}, RN[11]={5,5,4,4,3,3,2,2,1,1,0}, HAT[4]={9,13,10,14};     /* puntos que faltan para llegar a la casilla */
+static const u8 RP[4]={4,3,1,0}, RN[11]={5,5,4,4,3,3,2,2,1,1,0};     /* puntos que faltan para llegar a la casilla */
+static const u8 HAT[4]={0x82,0xA2,0x0A,0x2A};                             /* los sombreros: tintas 9, 13, 10 y 14, en el punto izquierdo */
 static void sprite(u8 n,s16 x,u8 y,u8 w){ if(x<0) x=0; if(x+w>168) x=168-w; px=x; py=y; pon(n); }
 static void pintaJugador(void){
   u8 w=10,n,c=cell(p.x,p.y); s16 q=p.x*6-2,y=p.y*12; s8 h; u8 f=fc&3,mitad=f<2;
@@ -377,7 +378,7 @@ static void pinta(void){
     }
     for(i=0,e=en;i<nen;i++,e++) if(!e->dead){
       d=ec<11?RN[ec]:0; c=e->x*6-2; y=e->y*12; if(e->mx>0) c-=d; else if(e->mx<0) c+=d; else if(e->my) y-=d<<1;
-      n=e->mx?(d>3?1:d>1?0:(e->paso&1)?2:0):0; sombi=EX[HAT[e->hat]]; sombd=sombi>>1; sombr=sombi|sombd; sprite(D_E_N0+(n<<1)+(e->face<0),c,lin[y],10);
+      n=e->mx?(d>3?1:d>1?0:(e->paso&1)?2:0):0; sombi=HAT[e->hat]; sombd=sombi>>1; sombr=sombi|sombd; sprite(D_E_N0+(n<<1)+(e->face<0),c,lin[y],10);
     }
     pintaJugador();
     for(i=0;i<4;i++){ b=&eb[i]; if(b->on){ bx=b->xf>>2; sprite((bx&4)?D_O_MAL0:D_O_MAL1,bx*3>>2,lin[b->y]-2,4); } b=&pb[i]; if(b->on){ bx=b->xf>>2; sprite((bx&4)?D_O_EST0:D_O_EST1,bx*3>>2,lin[b->y]-2,4); }

@@ -22,6 +22,15 @@ def ihx(f, m):
     for l in open(f):
         n, q, t = int(l[1:3], 16), int(l[3:7], 16), int(l[7:9], 16)
         if t == 0: m[q:q + n] = bytes.fromhex(l[9:9 + 2 * n])
+def solo_arranque(rst):
+    """lo que cae en el trozo del arranque lo pisa luego la pantalla: fuera de ahi nadie puede usarlo"""
+    area = f = ""; den = {}; usa = []
+    for l in rst.split("\n"):
+        m = re.search(r"\.area\s+(\w+)", l); area = m[1] if m else area; m = re.search(r";\s*Function (\w+)", l); f = m[1] if m else f
+        l = l.split(";")[0]; m = re.search(r"\s\d+ (_\w+)::?\s*$", l)
+        if m: den[m[1]] = area
+        elif not re.search(r"\.(area|globl)", l): usa += [(x, area, f) for x in re.findall(r"\b_\w+", l)]
+    arr = {k for k, a in den.items() if a == "_ARR"}; assert "_compila" in arr, "no encuentro el arranque"; mal = sorted({(x, g) for x, a, g in usa if x in arr and a != "_ARR" and g != "main"}); assert not mal, "del arranque y usados despues: %s" % mal
 def compila(car, defs=()):
     mus, ff, fd = datos(); T = tempfile.mkdtemp(); os.makedirs(car, exist_ok=True)
     sh("sdasz80", "-plosgff", T + "/motor.rel", AQ + "/motor.s"); sh("sdcc", "-mz80", "--opt-code-speed", "--max-allocs-per-node", "3000", "--fomit-frame-pointer", *defs, "-S", "-o", T + "/j.asm", AQ + "/juego.c")
@@ -57,5 +66,5 @@ def compila(car, defs=()):
     c = carga(dirs).ljust(n + 16 - 0x100, b"\0"); assert len(c) == n + 16 - 0x100
     com = c + b"".join(pk); assert 0x7F00 < len(com) <= 48896; dat = com[0x3F00:]; com = b"\0\5" + struct.pack("<H", 0x3F00) + bytes(12) + com[:0x3F00]; print("RONIN.COM %d + RONIN.DAT %d, de 48896 (%s)" % (len(com), len(dat), " ".join(str(len(x)) for x in pk)))
     open(car + "/RONIN.COM", "wb").write(com); open(car + "/RONIN.DAT", "wb").write(dat); f = [("RONIN.COM", com), ("RONIN.DAT", dat), ("EXDOS.INI", b"LOAD RONIN.COM\r\n")]; D = disco.fat12(f); assert disco.lee(D) == dict(f); open(car + "/ronin_enterprise.img", "wb").write(D)
-    pickle.dump((s, bytes(m), dict(mus=mus, ff=ff, fd=fd, dirs=dirs, pk=pk, com=com, dat=dat, trozos=[(a, c) for a, _, c in tro])), open(car + "/ronin.pick", "wb")); open(car + "/ronin.rst", "w").write(open(T + "/j.rst").read()); open(car + "/ronin.map", "w").write(open(T + "/j.map").read())
+    pickle.dump((s, bytes(m), dict(mus=mus, ff=ff, fd=fd, dirs=dirs, pk=pk, com=com, dat=dat, trozos=[(a, c) for a, _, c in tro])), open(car + "/ronin.pick", "wb")); open(car + "/ronin.rst", "w").write(open(T + "/j.rst").read()); solo_arranque(open(T + "/j.rst").read()); open(car + "/ronin.map", "w").write(open(T + "/j.map").read())
 if __name__ == "__main__": compila(sys.argv[1], [x for x in sys.argv[2:] if x.startswith("-D")])
