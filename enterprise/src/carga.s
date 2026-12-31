@@ -16,6 +16,22 @@
 	ld	de,#nombre
 	rst	0x30			; abrir
 	.db	1
+	.if	CINTA
+	or	a
+	jr	z,8$
+	ld	b,#0			; la cinta solo admite un fichero abierto y pide 4 K: se cierra todo lo demas y se prueba otra vez
+7$:	push	bc
+	ld	a,b
+	rst	0x30
+	.db	3
+	pop	bc
+	djnz	7$
+	ld	a,#77
+	ld	de,#nombre
+	rst	0x30
+	.db	1
+8$:
+	.endif
 	ld	(err),a
 	or	a
 	jr	nz,0$
@@ -87,8 +103,13 @@ pide:	rst	0x30
 	ld	a,c
 	ret
 repu:	.db	0xFC
+	.if	CINTA			; con disquetera, sin decir TAPE: lo buscaria en el disco
+nombre:	.db	14
+	.ascii	"TAPE:RONIN.DAT"
+	.else
 nombre:	.db	9
 	.ascii	"RONIN.DAT"
+	.endif
 err:	.db	0,0,0
 res:	.dw	0
 muda:	ld	de,#0xC000

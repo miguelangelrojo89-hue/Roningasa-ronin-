@@ -1,8 +1,9 @@
-"""Compila El Roningasa Ronin para el Enterprise 128. Uso: python3 build.py CARPETA [-DNIVEL0=3 ...]
+"""Compila El Roningasa Ronin para el Enterprise 128. Uso: python3 build.py CARPETA [-DNIVEL0=3 ...] [cinta]
+Con cinta, el cargador es otro (busca RONIN.DAT en la cinta) y sale ademas ronin_enterprise.wav.
 Deja RONIN.COM y un disquete de 720 K que arranca solo. Hace falta sdcc, gcc, Python 3 con pillow y numpy."""
 import hashlib, os, pickle, re, struct, subprocess, sys, tempfile
 AQ = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, AQ)
-import genera, disco
+import genera, disco, cinta
 ARR = "fila va compila inicia".split()
 ABAJO = "main hoja ponmenu opciones menu agua aviso banda grande marco entrada".split()
 def sh(*a, **k):
@@ -31,7 +32,7 @@ def solo_arranque(rst):
         if m: den[m[1]] = area
         elif not re.search(r"\.(area|globl)", l): usa += [(x, area, f) for x in re.findall(r"\b_\w+", l)]
     arr = {k for k, a in den.items() if a == "_ARR"}; assert "_compila" in arr, "no encuentro el arranque"; mal = sorted({(x, g) for x, a, g in usa if x in arr and a != "_ARR" and g != "main"}); assert not mal, "del arranque y usados despues: %s" % mal
-def compila(car, defs=()):
+def compila(car, defs=(), cas=False):
     mus, ff, fd = datos(); T = tempfile.mkdtemp(); os.makedirs(car, exist_ok=True)
     sh("sdasz80", "-plosgff", T + "/motor.rel", AQ + "/motor.s"); sh("sdcc", "-mz80", "--opt-code-speed", "--max-allocs-per-node", "3000", "--fomit-frame-pointer", *defs, "-S", "-o", T + "/j.asm", AQ + "/juego.c")
     lib = next(l.strip() for l in sh("sdcc", "-mz80", "--print-search-dirs").split("libdir:")[1].split("\n") if os.path.exists(l.strip() + "/z80.lib"))
@@ -56,8 +57,8 @@ def compila(car, defs=()):
     tro = [(bytes(m[0x100:d]), 0xC100, 1), (bytes(m[0x4000:0x4000 + cod]), 0xC000, 0xFC), (mus, genera.MUS, 0xFE), (ff, 0xC000, 0xFF), (fd, 0x10000 - 2524, 0xFD), (bytes(m[0x8000:0x8000 + s["l__ARR"]]), 0xC000, 0xFC)]; pk = [genera.lz(x) for x, _, _ in tro]
     def carga(dirs):
         F = genera.fina(); open(T + "/fuente.inc", "w").write(genera.db(F) + "\n"); todo = b"".join(pk); nl = "\t.db 1\n"; te = lambda t: "\t.db " + ",".join(str(ord(z)) for z in t) + "\n"; num = lambda *e: "".join("\t.db 2\n\t.dw %s\n" % x for x in e)
-        open(T + "/texto.inc", "w").write(nl + te(" NO HE PODIDO LEER RONIN.DAT") + nl + nl + te(" TIENE QUE ESTAR EN EL MISMO DISCO") + nl + te(" QUE RONIN.COM") + nl + nl + te(" ") + num("sa") + te(" ") + num("sb") + te(" ") + num("sc") + te(" ") + num("sd") + te("  ") + num("err", "err+1", "err+2") + te("  ") + num("res+1", "res") + te(" %04X" % genera.suma(todo)) + "\t.db 0\n")
-        L = [genera.lpb(190, 0x1E, 11, 53, 0x4000, (0, 255))] + genera.cola(122); open(T + "/lineas.inc", "w").write(genera.db(b"".join(L), 16) + "\n"); open(T + "/cte.inc", "w").write("CARGA0 = %d\nCARGAN = %d\nCARGAS = %d\nDATOS1 = 0x4000\nDATOS2 = %d\n" % (dirs[0], len(todo), genera.suma(todo), max(1, dirs[0] + len(todo) - 0x8000) & 0xFFFF))
+        open(T + "/texto.inc", "w").write(nl + te(" NO HE PODIDO LEER RONIN.DAT") + nl + nl + (te(" REBOBINA LA CINTA, CAMBIA EL VOLUMEN") + nl + te(" Y PRUEBA OTRA VEZ") if cas else te(" TIENE QUE ESTAR EN EL MISMO DISCO") + nl + te(" QUE RONIN.COM")) + nl + nl + te(" ") + num("sa") + te(" ") + num("sb") + te(" ") + num("sc") + te(" ") + num("sd") + te("  ") + num("err", "err+1", "err+2") + te("  ") + num("res+1", "res") + te(" %04X" % genera.suma(todo)) + "\t.db 0\n")
+        L = [genera.lpb(190, 0x1E, 11, 53, 0x4000, (0, 255))] + genera.cola(122); open(T + "/lineas.inc", "w").write(genera.db(b"".join(L), 16) + "\n"); open(T + "/cte.inc", "w").write("CINTA = %d\nCARGA0 = %d\nCARGAN = %d\nCARGAS = %d\nDATOS1 = 0x4000\nDATOS2 = %d\n" % (cas, dirs[0], len(todo), genera.suma(todo), max(1, dirs[0] + len(todo) - 0x8000) & 0xFFFF))
         open(T + "/lista.inc", "w").write("".join(("\t.db 0,0,0,0,0\n" if k == 5 else "") + "\t.dw %d,%d\n\t.db %d\n" % (a, d, s) for k, (a, (_, d, s)) in enumerate(zip(dirs, tro)))); q = subprocess.run(["sdasz80", "-plosgff", "-I" + T, "-I" + AQ, T + "/c.rel", AQ + "/carga.s"], capture_output=True, text=True, cwd=T); assert q.returncode == 0, q.stdout + q.stderr
         sh("sdasz80", "-plosgff", "-I" + T, "-I" + AQ, T + "/c.rel", AQ + "/carga.s", cwd=T); open(car + "/carga.lst", "w").write(open(T + "/c.lst").read()); sh("sdldz80", "-nmjxi", T + "/c.ihx", T + "/c.rel"); x = bytearray(65536); ihx(T + "/c.ihx", x); n = max(i for i, v in enumerate(x) if v) + 1; return bytes(x[0x100:n + 8]).ljust(0, b"\0")
     # la lista no cambia de largo: primero con direcciones altas para medir
@@ -65,6 +66,8 @@ def compila(car, defs=()):
     for x in pk: dirs.append(p); p += len(x)
     c = carga(dirs).ljust(n + 16 - 0x100, b"\0"); assert len(c) == n + 16 - 0x100
     com = c + b"".join(pk); assert 0x7F00 < len(com) <= 48896; dat = com[0x3F00:]; com = b"\0\5" + struct.pack("<H", 0x3F00) + bytes(12) + com[:0x3F00]; print("RONIN.COM %d + RONIN.DAT %d, de 48896 (%s)" % (len(com), len(dat), " ".join(str(len(x)) for x in pk)))
-    open(car + "/RONIN.COM", "wb").write(com); open(car + "/RONIN.DAT", "wb").write(dat); f = [("RONIN.COM", com), ("RONIN.DAT", dat), ("EXDOS.INI", b"LOAD RONIN.COM\r\n")]; D = disco.fat12(f); assert disco.lee(D) == dict(f); open(car + "/ronin_enterprise.img", "wb").write(D)
-    pickle.dump((s, bytes(m), dict(mus=mus, ff=ff, fd=fd, dirs=dirs, pk=pk, com=com, dat=dat, trozos=[(a, c) for a, _, c in tro])), open(car + "/ronin.pick", "wb")); open(car + "/ronin.rst", "w").write(open(T + "/j.rst").read()); solo_arranque(open(T + "/j.rst").read()); open(car + "/ronin.map", "w").write(open(T + "/j.map").read())
-if __name__ == "__main__": compila(sys.argv[1], [x for x in sys.argv[2:] if x.startswith("-D")])
+    open(car + "/RONIN.COM", "wb").write(com); open(car + "/RONIN.DAT", "wb").write(dat)
+    if cas: print("cinta: %d segundos" % cinta.wav(car + "/ronin_enterprise.wav", [("RONIN.COM", com), ("RONIN.DAT", dat)]))
+    f = [("RONIN.COM", com), ("RONIN.DAT", dat), ("EXDOS.INI", b"LOAD RONIN.COM\r\n")]; D = disco.fat12(f); assert disco.lee(D) == dict(f); open(car + "/ronin_enterprise.img", "wb").write(D)
+    pickle.dump((s, bytes(m), dict(mus=mus, ff=ff, fd=fd, dirs=dirs, pk=pk, com=com, dat=dat, cte=open(T + "/cte.inc").read(), trozos=[(a, c) for a, _, c in tro])), open(car + "/ronin.pick", "wb")); open(car + "/ronin.rst", "w").write(open(T + "/j.rst").read()); solo_arranque(open(T + "/j.rst").read()); open(car + "/ronin.map", "w").write(open(T + "/j.map").read())
+if __name__ == "__main__": compila(sys.argv[1], [x for x in sys.argv[2:] if x.startswith("-D")], "cinta" in sys.argv[2:])

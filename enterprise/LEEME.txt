@@ -9,6 +9,19 @@ EN LA MISTER (core Enterprise)
  Si no arranca solo, desde el BASIC escribe:
      LOAD "A:RONIN.COM"
 
+EN EL EMULADOR ep128emu
+ Pon ronin_enterprise.img en la unidad A y pulsa Ctrl + F11. Arranca solo.
+
+POR CINTA (ronin_enterprise.wav, tres minutos y medio)
+ 1. Quita el disco de la unidad A, si lo hay, y reinicia.
+ 2. Pon el WAV como cinta y, en el BASIC, escribe:
+     LOAD "TAPE:RONIN.COM"
+ 3. Dale a reproducir. Primero entra un trozo corto y luego, el solo,
+    el resto. No pares la cinta entre uno y otro.
+ Si al final sale un aviso en la pantalla, rebobina, cambia el volumen
+ y prueba otra vez.
+ En un casete o un movil: volumen alto y sin ecualizador ni efectos.
+
 EN OTRO EQUIPO
  El disco es de 720 K, formato FAT12, el mismo de un PC. RONIN.COM y
  RONIN.DAT van tambien sueltos, por si los quieres copiar a otro disco o

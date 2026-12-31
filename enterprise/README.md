@@ -17,4 +17,10 @@ Las capturas están dibujadas en un PC a partir de la memoria de vídeo del jueg
 python3 -B src/build.py CARPETA
 ```
 
-Hacen falta sdcc, gcc y Python 3 con pillow y numpy. En `pruebas/`: `pc.py` compara las reglas con las del QL y saca las capturas, y `rutinas.py` prueba en un simulador de Z80 los dibujos, el fondo, el sonido y el cargador.
+Para la cinta, en otra carpeta (el cargador es distinto, busca el resto en la cinta y no en el disco). Sale `ronin_enterprise.wav`, de tres minutos y medio:
+
+```bash
+python3 -B src/build.py OTRA_CARPETA cinta
+```
+
+Hacen falta sdcc, gcc y Python 3 con pillow y numpy. En `pruebas/`: `pc.py` compara las reglas con las del QL y saca las capturas, y `rutinas.py` prueba en un simulador de Z80 los dibujos, el fondo, el sonido y el cargador. `cinta.py` lee el WAV como un casete y comprueba que sale lo mismo.
