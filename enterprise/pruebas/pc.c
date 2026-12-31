@@ -1,4 +1,4 @@
-/* El juego del Enterprise en el PC, para probarlo. pc compara SEMILLA PASOS [NIVEL] | pc fotos PREFIJO | pc menu PREFIJO | pc auto PASOS */
+/* El juego del Enterprise en el PC, para probarlo. pc compara SEMILLA PASOS [NIVEL] | pc fotos PREFIJO | pc manual PREFIJO | pc menu PREFIJO | pc auto PASOS */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -79,7 +79,7 @@ int main(int c,char**v){
   int i; char s[200]; for(i=0;i<6;i++) seg[(int[]){0xFC,0xFD,0xFE,0xFF,segs,segf}[i]]=calloc(1,16384);
   memcpy(BALD,BALD0,sizeof BALD0); memcpy(DIB,DIB0,sizeof DIB0); memcpy(fina,FINA0,512); memcpy(seg[0xFE],NEGRO0,sizeof NEGRO0); memcpy(seg[0xFF],SFF,sizeof SFF); memcpy(seg[0xFD]+16384-2524,SFD,sizeof SFD); for(i=0;i<19;i++) NIVEL[i]=0x7E00+i;
   if(DIR(lista)+480>0x7E00||DIR(BALD)+700>0x7E00||DIR(g)+480>0x7E00||(unsigned long)lista>>16!=BASE>>16) MAL("las variables no caben donde se finge: %p",lista);
-  inicia(); if(!strcmp(v[1],"menu")){ ponmenu(1); centro(ALMENU+18,"AFILANDO LA KATANA...",BLA_); muestra(0); sprintf(s,"%s_carga.ppm",v[2]); foto(s); pag2(0xFC); } compila(); printf("dibujos compilados: %d bytes\n",(int)(op-seg[segs])); if(op-seg[segs]>16384) MAL("no caben");
+  inicia(); if(!strcmp(v[1],"menu")){ ponmenu(1); centro(ALMENU+18,"AFILANDO LAS SHURIKEN...",BLA_); muestra(0); sprintf(s,"%s_carga.ppm",v[2]); foto(s); pag2(0xFC); } compila(); printf("dibujos compilados: %d bytes\n",(int)(op-seg[segs])); if(op-seg[segs]>16384) MAL("no caben");
   if(!strcmp(v[1],"compara")){ pila=malloc(1<<20); getcontext(&alla); alla.uc_stack.ss_sp=pila; alla.uc_stack.ss_size=1<<20; alla.uc_link=&aqui; makecontext(&alla,(void(*)(void))ql_main,0); ql_paso(); compara(atoi(v[2]),atoi(v[3]),c>4?atoi(v[4]):0); return 0; }
   if(!strcmp(v[1],"fotos")){ srand(3);
     for(i=0;i<20;i++){ lvl=i; load(1); prepara(); if(i==19){ FOTO("%s_final.ppm",v[2]); tecla(0,152); lives=9; } tecla(16,14); tecla(64,1); tecla(16,12+i); tecla(20,6); tecla(64,3); lives=9; FOTO("%s_%02d.ppm",v[2],i+1); }
@@ -92,6 +92,18 @@ int main(int c,char**v){
 #endif
   if(!strcmp(v[1],"traza")){ int n=atoi(v[2]),q; unsigned z=n*7919+1; lvl=n; load(1); nuevo=0;   /* teclas al azar y, tras cada paso, como queda todo: para rutinas.py r */
     for(i=0;i<atoi(v[3]);i++){ if(!(i%6)){ z=z*1103515245u+12345u; q=(z>>16)&15; k=(q&1?16:q&2?2:0)|((q&12)==4?4:(q&12)==8?128:0)|((z>>21)&1?64:0); } if(!(i&255)){ haskey=1; lives=5; } pk=(i&7)?pk:0; q=k; tick(); nuevo=0; printf("%02x%02x%02x%02x%02x%02x%02x%02x\n",q,(uc)p.x,(uc)p.y,(uc)en[0].x+(uc)en[1].x*16&255,score&255,(rs>>8^rs)&255,(uc)(lvl+state*32),(uc)(lives+bhp*8+bx0)); } return 0; }
+  if(!strcmp(v[1],"manual")){                                              /* fotos para enterprise/manual */
+#define YA(...) do{ quietos(); fc=2; ec=9; pinta(); pinta(); FOTO(__VA_ARGS__); }while(0)
+#define PON(n,a,b,f) do{ lvl=n-1; load(1); prepara(); p.x=a; p.y=b; p.face=f; }while(0)
+    for(i=1;i<20;i++){ lvl=i-1; load(1); prepara(); YA("%s_nivel%d.ppm",v[2],i); }
+    PON(4,4,6,1); YA("%s_escalera.ppm",v[2]); PON(10,16,9,1); YA("%s_cuerda.ppm",v[2]);
+    PON(1,21,13,1); en[nen-1].x=22; p.air=3; quietos(); p.ja=3; fc=2; ec=9; pinta(); p.ja=3; pinta(); FOTO("%s_salto.ppm",v[2]);
+    PON(1,11,13,1); p.prone=1; en[nen-1].x=15; en[nen-1].face=-1; eb[0].on=1; eb[0].d=-1; eb[0].xf=(13*8+2)*4; eb[0].y=13*12+5; YA("%s_agacha.ppm",v[2]);
+    PON(1,10,13,1); p.swing=3; en[nen-1].x=14; en[nen-1].face=-1; pb[0].on=1; pb[0].d=1; pb[0].xf=(12*8+4)*4; pb[0].y=13*12+5; YA("%s_disparo.ppm",v[2]); PON(10,5,9,-1); YA("%s_rocas.ppm",v[2]);
+    PON(3,doorx-2,doory,1); haskey=1; cambia(doorx,doory); cambia(doorx-1,doory); YA("%s_abierta.ppm",v[2]);
+    for(i=1;i<4;i++){ lvl=19; load(1); prepara(); tecla(0,152); for(int b=2;b<=i;b++){ bphase=b; bhp=b==2?5:2; bflash=30; pinta(); bflash=0; tecla(0,60); } vacia(); state=0; bphase=i; p.x=6; p.y=13; p.face=1; p.air=p.prone=0; bx0=i==3?19:21; bjt=0; bhp=i==1?9:i==2?5:2; lives=3; score=i==1?32900:i==2?34100:35000; coins=24; hud=3; msg=1;
+      if(i==1){ bp[0].on=1; bp[0].kind=0; bp[0].d=-1; bp[0].xf=14*8*4; } if(i==2){ bjt=4; bp[0].on=1; bp[0].kind=1; bp[0].d=-1; bp[0].xf=13*8*4; } if(i==3){ bst=3; bt1=50; btx=20; p.x=11; } YA("%s_fase%d.ppm",v[2],i); }
+    bhp=1; bossDamage(); prepara(); FOTO("%s_victoria.ppm",v[2]); }
   if(!strcmp(v[1],"menu")){ guion=1; pre=v[2]; menu(); printf("sale del menu; musica %d, tema %d\n",musica,tema); }
   return 0;
 }

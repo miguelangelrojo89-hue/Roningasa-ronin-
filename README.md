@@ -17,6 +17,8 @@ Y otra para **Commodore 64**, con música y efectos hechos a medida para el SID:
 
 Y otra para **Oric-1** de 48 K y **Oric Atmos**, con música durante la partida: está en [`oric/`](oric/README.md).
 
+Y otra para **Enterprise 128**, con seis paisajes de fondo y sonido estéreo: está en [`enterprise/`](enterprise/README.md).
+
 Hay además una prueba jugable, con once niveles, para el **Matra Alice 32** sin ampliar: está en [`alice/`](alice/README.md).
 
 Y otra para el **Alice de la MiSTer** (Alice de 4 K y Tandy MC-10 con 16 K más), con los 19 niveles y el Shogun: está en [`mc10/`](mc10/README.md).

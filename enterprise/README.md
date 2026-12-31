@@ -7,6 +7,8 @@ Los 19 niveles y el Shogun, con las mismas reglas que las demás versiones. Nece
 - El marcador y los textos van en alta resolución, y el movimiento es punto a punto, hasta 50 imágenes por segundo.
 - Ocho músicas y dieciocho efectos en estéreo: cada efecto suena en el lado de la pantalla donde ocurre.
 
+El [manual en PDF](manual/el_roningasa_ronin_enterprise_manual.pdf) cuenta la historia, los movimientos, los niveles, el Shogun, la música y cómo cargarlo.
+
 ![Capturas](capturas.png)
 
 Las capturas están dibujadas en un PC a partir de la memoria de vídeo del juego.
